@@ -23,7 +23,7 @@ class AutofillHeuristicsTest {
 
     @Test
     fun contextWalkClassifiesUnlabeledSiblingInput() {
-        val label = RawAutofillNode(
+        val label = RawAutofillNode<String>(
             id = null,
             nodeKey = 2,
             className = "android.widget.TextView",
@@ -37,7 +37,7 @@ class AutofillHeuristicsTest {
             inputType = InputType.TYPE_CLASS_TEXT,
             isFocused = true
         )
-        val root = RawAutofillNode(
+        val root = RawAutofillNode<String>(
             id = null,
             nodeKey = 1,
             className = "android.widget.LinearLayout",
