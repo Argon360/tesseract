@@ -1,0 +1,7 @@
+Making Tesseract effortless for everyone — without losing any power features:
+- New Simple vs. Power User toggle in Settings (default: Simple; nothing is removed)
+- Warm onboarding flow with 1-tap easy 4-word password suggestion & Forgot password help
+- Dismissible Quick Setup checklist for Auto-fill, fingerprint/PIN, and backups
+- Plain-English Settings labels with live Auto-fill ON/OFF status
+- Cleaner Add sheet with everyday categories first and collapsible advanced types
+- Synced F-Droid packaging metadata to v1.4.0

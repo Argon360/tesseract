@@ -80,7 +80,9 @@ data class PassForgeSettings(
     val failedUnlockAttempts: Int = 0,
     val unlockLockoutUntilMillis: Long = 0L,
     val showAppIcons: Boolean = true,
-    val coverRecentsBlur: Boolean = true
+    val coverRecentsBlur: Boolean = true,
+    val simpleMode: Boolean = true,
+    val setupChecklistDismissed: Boolean = false
 )
 
 class AppPreferences(private val context: Context) {
@@ -118,6 +120,8 @@ class AppPreferences(private val context: Context) {
         val UNLOCK_LOCKOUT_UNTIL = longPreferencesKey("unlock_lockout_until")
         val SHOW_APP_ICONS = booleanPreferencesKey("show_app_icons")
         val COVER_RECENTS_BLUR = booleanPreferencesKey("cover_recents_blur")
+        val SIMPLE_MODE = booleanPreferencesKey("simple_mode")
+        val SETUP_CHECKLIST_DISMISSED = booleanPreferencesKey("setup_checklist_dismissed")
     }
 
     val settingsFlow: Flow<PassForgeSettings> = context.dataStore.data.map { prefs ->
@@ -157,7 +161,9 @@ class AppPreferences(private val context: Context) {
             failedUnlockAttempts = prefs[Keys.FAILED_UNLOCK_ATTEMPTS] ?: 0,
             unlockLockoutUntilMillis = prefs[Keys.UNLOCK_LOCKOUT_UNTIL] ?: 0L,
             showAppIcons = prefs[Keys.SHOW_APP_ICONS] ?: true,
-            coverRecentsBlur = prefs[Keys.COVER_RECENTS_BLUR] ?: true
+            coverRecentsBlur = prefs[Keys.COVER_RECENTS_BLUR] ?: true,
+            simpleMode = prefs[Keys.SIMPLE_MODE] ?: true,
+            setupChecklistDismissed = prefs[Keys.SETUP_CHECKLIST_DISMISSED] ?: false
         )
     }
 
@@ -417,5 +423,13 @@ class AppPreferences(private val context: Context) {
             zoneOrDomain = prefs[Keys.ALIAS_RELAY_ZONE].orEmpty(),
             forwardToEmail = prefs[Keys.ALIAS_RELAY_FORWARD_TO].orEmpty()
         )
+    }
+
+    suspend fun setSimpleMode(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.SIMPLE_MODE] = enabled }
+    }
+
+    suspend fun setSetupChecklistDismissed(dismissed: Boolean) {
+        context.dataStore.edit { it[Keys.SETUP_CHECKLIST_DISMISSED] = dismissed }
     }
 }

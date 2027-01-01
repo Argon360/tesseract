@@ -36,12 +36,15 @@ import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DriveFileMove
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -105,6 +108,7 @@ import com.passforge.app.ui.theme.GlassCard
 import com.passforge.app.ui.theme.GlassIconOrb
 import com.passforge.app.ui.theme.LocalBottomDockPadding
 import com.passforge.app.ui.theme.LocalIsDarkTheme
+import com.passforge.app.ui.theme.SuccessGreen
 import com.passforge.app.ui.theme.categoryColor
 import com.passforge.app.ui.theme.glassChipColors
 import com.passforge.app.ui.theme.glassTextFieldColors
@@ -130,6 +134,42 @@ enum class ItemSortMode(val label: String) {
     Newest("Newest first"),
     Alphabetical("A–Z"),
     RecentlyUsed("Recently used")
+}
+
+private val EVERYDAY_CATEGORIES = listOf(
+    ItemCategory.Login,
+    ItemCategory.CreditCard,
+    ItemCategory.Note,
+    ItemCategory.Identity,
+    ItemCategory.WifiNetwork
+)
+
+private val ADVANCED_CATEGORIES = listOf(
+    ItemCategory.Alias,
+    ItemCategory.SshKey,
+    ItemCategory.Custom
+)
+
+private fun categoryLabel(category: ItemCategory): String = when (category) {
+    ItemCategory.Login -> "Login"
+    ItemCategory.Alias -> "Email Alias"
+    ItemCategory.CreditCard -> "Card"
+    ItemCategory.Note -> "Note"
+    ItemCategory.Identity -> "ID & Address"
+    ItemCategory.WifiNetwork -> "Wi-Fi"
+    ItemCategory.SshKey -> "SSH Key"
+    ItemCategory.Custom -> "Custom"
+}
+
+private fun categoryHint(category: ItemCategory): String = when (category) {
+    ItemCategory.Login -> "Website or app password"
+    ItemCategory.Alias -> "Private forwarding email address"
+    ItemCategory.CreditCard -> "Debit, credit, or bank card"
+    ItemCategory.Note -> "Private memo or recovery codes"
+    ItemCategory.Identity -> "Name, phone, and home address"
+    ItemCategory.WifiNetwork -> "Home or office Wi-Fi password"
+    ItemCategory.SshKey -> "Developer SSH key pair"
+    ItemCategory.Custom -> "Flexible custom fields"
 }
 
 fun categoryIcon(category: ItemCategory): ImageVector = when (category) {
@@ -176,7 +216,16 @@ fun VaultsHomeScreen(
     onBatchTrash: (Set<String>) -> Unit = {},
     onBatchMove: (Set<String>, String, String?) -> Unit = { _, _, _ -> },
     onModalOverlayChanged: (Boolean) -> Unit = {},
-    onPushToRepo: () -> Unit = {}
+    onPushToRepo: () -> Unit = {},
+    simpleMode: Boolean = true,
+    isGitConfigured: Boolean = false,
+    isAutofillEnabled: Boolean = false,
+    hasQuickUnlock: Boolean = false,
+    showSetupChecklist: Boolean = false,
+    onDismissChecklist: () -> Unit = {},
+    onOpenAutofillSettings: () -> Unit = {},
+    onOpenSecuritySettings: () -> Unit = {},
+    onOpenBackupSettings: () -> Unit = {}
 ) {
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -445,18 +494,20 @@ fun VaultsHomeScreen(
                             if (selection == VaultScopeSelection.Trash && filteredItems.isNotEmpty()) {
                                 TextButton(onClick = onEmptyTrash) { Text("Empty") }
                             }
-                            IconButton(
-                                onClick = onPushToRepo,
-                                enabled = !isSyncingGit,
-                                modifier = Modifier.testTag("push_repo_button")
-                            ) {
-                                if (isSyncingGit) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(20.dp),
-                                        strokeWidth = 2.dp
-                                    )
-                                } else {
-                                    Icon(Icons.Default.CloudUpload, contentDescription = "Push to Private Repo")
+                            if (isGitConfigured || !simpleMode) {
+                                IconButton(
+                                    onClick = onPushToRepo,
+                                    enabled = !isSyncingGit,
+                                    modifier = Modifier.testTag("push_repo_button")
+                                ) {
+                                    if (isSyncingGit) {
+                                        CircularProgressIndicator(
+                                            modifier = Modifier.size(20.dp),
+                                            strokeWidth = 2.dp
+                                        )
+                                    } else {
+                                        Icon(Icons.Default.CloudUpload, contentDescription = "Push to Private Repo")
+                                    }
                                 }
                             }
                             Box {
@@ -498,7 +549,9 @@ fun VaultsHomeScreen(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search items, URLs, usernames...") },
+                    placeholder = {
+                        Text(if (simpleMode) "Search passwords, websites…" else "Search items, URLs, usernames...")
+                    },
                     leadingIcon = { Icon(Icons.Default.Search, null) },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
@@ -525,6 +578,64 @@ fun VaultsHomeScreen(
                     }
                 }
 
+                if (showSetupChecklist && selection != VaultScopeSelection.Trash && searchQuery.isBlank()) {
+                    GlassCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        accentColor = SuccessGreen
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    "Quick Setup",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                TextButton(onClick = onDismissChecklist) {
+                                    Text("Hide")
+                                }
+                            }
+                            QuickSetupStepRow(
+                                title = "Turn on Auto-fill",
+                                subtitle = if (isAutofillEnabled) "Ready — fills apps & websites" else "Tap to fill passwords automatically",
+                                done = isAutofillEnabled,
+                                onClick = onOpenAutofillSettings
+                            )
+                            QuickSetupStepRow(
+                                title = "Add fingerprint or PIN",
+                                subtitle = if (hasQuickUnlock) "Ready — quick unlock enabled" else "Unlock without typing every time",
+                                done = hasQuickUnlock,
+                                onClick = onOpenSecuritySettings
+                            )
+                            QuickSetupStepRow(
+                                title = "Save a backup copy",
+                                subtitle = "Keep a spare encrypted copy safely",
+                                done = isGitConfigured,
+                                onClick = onOpenBackupSettings
+                            )
+                        }
+                    }
+                }
+
+                val visibleCategories = remember(simpleMode, unlocked.items) {
+                    if (!simpleMode) {
+                        ItemCategory.entries
+                    } else {
+                        val usedAdvanced = ADVANCED_CATEGORIES.filter { cat ->
+                            unlocked.items.any { !it.isTrashed && it.content.category == cat }
+                        }
+                        EVERYDAY_CATEGORIES + usedAdvanced
+                    }
+                }
+
                 Row(
                     modifier = Modifier
                         .horizontalScroll(rememberScrollState())
@@ -548,7 +659,7 @@ fun VaultsHomeScreen(
                         colors = glassChipColors(),
                         label = { Text("2FA Codes") }
                     )
-                    ItemCategory.entries.forEach { cat ->
+                    visibleCategories.forEach { cat ->
                         FilterChip(
                             selected = selectedCategory == cat && !authenticatorOnly,
                             onClick = {
@@ -557,7 +668,7 @@ fun VaultsHomeScreen(
                             },
                             shape = RoundedCornerShape(18.dp),
                             colors = glassChipColors(),
-                            label = { Text(cat.name) }
+                            label = { Text(categoryLabel(cat)) }
                         )
                     }
                 }
@@ -587,13 +698,17 @@ fun VaultsHomeScreen(
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                text = if (selection == VaultScopeSelection.Trash) "Trash is empty" else "No items yet",
+                                text = if (selection == VaultScopeSelection.Trash) "Trash is empty" else "No passwords saved yet",
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Spacer(Modifier.height(6.dp))
                             if (selection != VaultScopeSelection.Trash) {
                                 Text(
-                                    text = "Tap + to add Logins, Aliases, Cards, Notes, Wi-Fi, SSH Keys & more",
+                                    text = if (simpleMode) {
+                                        "Tap + below to save a password, card, note, or Wi-Fi"
+                                    } else {
+                                        "Tap + to add Logins, Aliases, Cards, Notes, Wi-Fi, SSH Keys & more"
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -682,6 +797,7 @@ fun VaultsHomeScreen(
     }
 
     if (showCreateItemSheet) {
+        var showAdvancedTypes by remember { mutableStateOf(!simpleMode) }
         ModalBottomSheet(
             onDismissRequest = { showCreateItemSheet = false },
             containerColor = if (isDark) Color(0xF0151228) else Color(0xF5F7F9FF),
@@ -693,9 +809,14 @@ fun VaultsHomeScreen(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text("Create Item", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(
+                    if (simpleMode) "What do you want to save?" else "Create Item",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
                 Spacer(Modifier.height(8.dp))
-                ItemCategory.entries.forEach { cat ->
+                val primaryCats = if (simpleMode) EVERYDAY_CATEGORIES else ItemCategory.entries
+                primaryCats.forEach { cat ->
                     ListItem(
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         leadingContent = {
@@ -707,14 +828,54 @@ fun VaultsHomeScreen(
                                 shape = CircleShape
                             )
                         },
-                        headlineContent = { Text(cat.name) },
+                        headlineContent = { Text(categoryLabel(cat)) },
+                        supportingContent = { Text(categoryHint(cat)) },
                         modifier = Modifier
                             .testTag("create_category_${cat.name}")
                             .clickable {
-                            showCreateItemSheet = false
-                            onCreateItem(cat, activeVaultId, activeFolderId)
-                        }
+                                showCreateItemSheet = false
+                                onCreateItem(cat, activeVaultId, activeFolderId)
+                            }
                     )
+                }
+                if (simpleMode) {
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    ListItem(
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                        headlineContent = { Text("More types (advanced)") },
+                        supportingContent = { Text("Email alias, SSH key, or custom fields") },
+                        trailingContent = {
+                            Icon(
+                                if (showAdvancedTypes) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                contentDescription = null
+                            )
+                        },
+                        modifier = Modifier.clickable { showAdvancedTypes = !showAdvancedTypes }
+                    )
+                    if (showAdvancedTypes) {
+                        ADVANCED_CATEGORIES.forEach { cat ->
+                            ListItem(
+                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                leadingContent = {
+                                    GlassIconOrb(
+                                        icon = categoryIcon(cat),
+                                        accent = categoryColor(cat),
+                                        size = 38.dp,
+                                        iconSize = 20.dp,
+                                        shape = CircleShape
+                                    )
+                                },
+                                headlineContent = { Text(categoryLabel(cat)) },
+                                supportingContent = { Text(categoryHint(cat)) },
+                                modifier = Modifier
+                                    .testTag("create_category_${cat.name}")
+                                    .clickable {
+                                        showCreateItemSheet = false
+                                        onCreateItem(cat, activeVaultId, activeFolderId)
+                                    }
+                            )
+                        }
+                    }
                 }
                 Spacer(Modifier.height(16.dp))
             }
@@ -1057,5 +1218,42 @@ internal fun itemMatchesQuery(item: VaultItem, normalizedQuery: String): Boolean
                 }
         }
         is ItemContent.Note -> false
+    }
+}
+
+@Composable
+private fun QuickSetupStepRow(
+    title: String,
+    subtitle: String,
+    done: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(
+            imageVector = if (done) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+            contentDescription = null,
+            tint = if (done) SuccessGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }

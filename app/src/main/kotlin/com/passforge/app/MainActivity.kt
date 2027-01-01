@@ -189,10 +189,25 @@ class MainActivity : FragmentActivity() {
                 themePalette = settings.themePalette
             ) {
                 var currentTab by rememberSaveable { mutableIntStateOf(0) }
+                var pendingSettingsSection by remember { mutableStateOf<String?>(null) }
                 var route by remember { mutableStateOf<AppRoute>(AppRoute.MainTabs) }
                 var isPushingGit by remember { mutableStateOf(false) }
                 var hideDockForModal by remember { mutableStateOf(false) }
                 var authenticatorTrigger by remember { mutableIntStateOf(0) }
+                val autofillManager = remember { getSystemService(android.view.autofill.AutofillManager::class.java) }
+                val lifecycleOwner = LocalLifecycleOwner.current
+                var isAutofillEnabled by remember {
+                    mutableStateOf(autofillManager?.hasEnabledAutofillServices() == true)
+                }
+                DisposableEffect(lifecycleOwner, autofillManager) {
+                    val obs = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) {
+                            isAutofillEnabled = autofillManager?.hasEnabledAutofillServices() == true
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(obs)
+                    onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+                }
 
                 LaunchedEffect(pendingShortcutAction, authState) {
                     val act = pendingShortcutAction
@@ -343,6 +358,26 @@ class MainActivity : FragmentActivity() {
                                                             )
                                                         }
                                                     }
+                                                },
+                                                simpleMode = settings.simpleMode,
+                                                isGitConfigured = settings.gitRemoteUrl.isNotBlank(),
+                                                isAutofillEnabled = isAutofillEnabled,
+                                                hasQuickUnlock = settings.hasPinConfigured || settings.sealedRootKeyBase64 != null,
+                                                showSetupChecklist = settings.simpleMode && !settings.setupChecklistDismissed,
+                                                onDismissChecklist = {
+                                                    scope.launch { app.preferences.setSetupChecklistDismissed(true) }
+                                                },
+                                                onOpenAutofillSettings = {
+                                                    pendingSettingsSection = "Autofill"
+                                                    currentTab = 3
+                                                },
+                                                onOpenSecuritySettings = {
+                                                    pendingSettingsSection = "Security"
+                                                    currentTab = 3
+                                                },
+                                                onOpenBackupSettings = {
+                                                    pendingSettingsSection = "ImportExport"
+                                                    currentTab = 3
                                                 }
                                             )
 
@@ -380,7 +415,9 @@ class MainActivity : FragmentActivity() {
                                                 },
                                                 onDismissMessage = {
                                                     snackbarHostState.currentSnackbarData?.dismiss()
-                                                }
+                                                },
+                                                initialSection = pendingSettingsSection,
+                                                onInitialSectionConsumed = { pendingSettingsSection = null }
                                             )
                                         }
                                     }

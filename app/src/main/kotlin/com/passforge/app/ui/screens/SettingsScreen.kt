@@ -31,6 +31,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.OpenInNew
@@ -125,7 +127,18 @@ private enum class SettingsSection(val title: String) {
     ImportExport("Import & Export Backups"),
     Appearance("Appearance & Themes"),
     AliasRelay("Email Alias Relay"),
-    AppUpdates("App Updates")
+    AppUpdates("App Updates");
+
+    fun titleFor(simpleMode: Boolean): String = if (!simpleMode) title else when (this) {
+        Hub -> "Settings"
+        Security -> "Lock & Fingerprint"
+        Autofill -> "Auto-fill on Apps & Websites"
+        GitSync -> "Cloud Backup (Git)"
+        ImportExport -> "Save & Restore Backups"
+        Appearance -> "Look & Feel"
+        AliasRelay -> "Private Forwarding Emails"
+        AppUpdates -> "App Updates"
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -136,12 +149,21 @@ fun SettingsScreen(
     prefs: AppPreferences,
     repo: VaultRepository,
     onShowMessage: (String) -> Unit = {},
-    onDismissMessage: () -> Unit = {}
+    onDismissMessage: () -> Unit = {},
+    initialSection: String? = null,
+    onInitialSectionConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
     var sectionName by rememberSaveable { mutableStateOf(SettingsSection.Hub.name) }
+    LaunchedEffect(initialSection) {
+        if (!initialSection.isNullOrBlank()) {
+            val valid = runCatching { SettingsSection.valueOf(initialSection) }.getOrNull()
+            if (valid != null) sectionName = valid.name
+            onInitialSectionConsumed()
+        }
+    }
     val currentSection = remember(sectionName) {
         runCatching { SettingsSection.valueOf(sectionName) }.getOrDefault(SettingsSection.Hub)
     }
@@ -280,7 +302,7 @@ fun SettingsScreen(
                         }
                     }
                 },
-                title = { Text(currentSection.title, fontWeight = FontWeight.SemiBold) },
+                title = { Text(currentSection.titleFor(settings.simpleMode), fontWeight = FontWeight.SemiBold) },
                 colors = glassTopAppBarColors()
             )
         }
@@ -295,67 +317,185 @@ fun SettingsScreen(
         ) {
             when (currentSection) {
                 SettingsSection.Hub -> {
-                    SettingsSectionHeader("Security")
+                    val isSimple = settings.simpleMode
+                    val autofillMgr = remember { context.getSystemService(AutofillManager::class.java) }
+                    val lifecycleOwner = LocalLifecycleOwner.current
+                    var autofillOn by remember {
+                        mutableStateOf(autofillMgr?.hasEnabledAutofillServices() == true)
+                    }
+                    DisposableEffect(lifecycleOwner, autofillMgr) {
+                        val observer = LifecycleEventObserver { _, event ->
+                            if (event == Lifecycle.Event.ON_RESUME) {
+                                autofillOn = autofillMgr?.hasEnabledAutofillServices() == true
+                            }
+                        }
+                        lifecycleOwner.lifecycle.addObserver(observer)
+                        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                    }
+                    var showAdvancedHub by rememberSaveable { mutableStateOf(false) }
+
+                    SettingsSectionHeader("App Experience")
+                    GlassCard(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                                SegmentedButton(
+                                    selected = isSimple,
+                                    onClick = { scope.launch { prefs.setSimpleMode(true) } },
+                                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                                    icon = {}
+                                ) { Text("Simple") }
+                                SegmentedButton(
+                                    selected = !isSimple,
+                                    onClick = { scope.launch { prefs.setSimpleMode(false) } },
+                                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                                    icon = {}
+                                ) { Text("Power User") }
+                            }
+                            Text(
+                                text = if (isSimple) {
+                                    "Everyday controls stay front and center. Technical tools are tucked away — nothing is removed."
+                                } else {
+                                    "Showing all advanced tools: Git sync, alias relays, SSH keys, checksums, and manual builds."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    SettingsSectionHeader(if (isSimple) "Safety & Auto-fill" else "Security")
                     SettingsGroupCard {
+                        val lockLabel = when (settings.appLockMode) {
+                            AppLockMode.None -> "No lock"
+                            AppLockMode.MasterPassword -> "Password"
+                            AppLockMode.PinCode -> "PIN"
+                            AppLockMode.Biometric -> "Fingerprint"
+                        }
                         SettingsNavRow(
                             icon = Icons.Default.Lock,
-                            title = "Security & App Lock",
-                            subtitle = "${settings.appLockMode.name} • Auto-lock ${formatAutoLockLabel(settings.autoLockSeconds)}",
+                            title = if (isSimple) "Lock & Fingerprint" else "Security & App Lock",
+                            subtitle = if (isSimple) {
+                                "$lockLabel • Locks after ${formatAutoLockLabel(settings.autoLockSeconds)}"
+                            } else {
+                                "${settings.appLockMode.name} • Auto-lock ${formatAutoLockLabel(settings.autoLockSeconds)}"
+                            },
                             onClick = { sectionName = SettingsSection.Security.name }
                         )
                         SettingsInsetDivider()
                         SettingsNavRow(
                             icon = Icons.Default.Key,
-                            title = "Autofill & Clipboard",
-                            subtitle = "${if (settings.autosavePromptEnabled) "Autosave on" else "Autosave off"} • Clipboard ${formatTimeoutLabel(settings.clipboardClearSeconds)}",
+                            title = if (isSimple) "Auto-fill on Apps & Websites" else "Autofill & Clipboard",
+                            subtitle = if (isSimple) {
+                                if (autofillOn) "ON ✓ • Fills passwords automatically" else "OFF — Tap to turn on Auto-fill"
+                            } else {
+                                "${if (autofillOn) "Active" else "Inactive"} • ${if (settings.autosavePromptEnabled) "Autosave on" else "Autosave off"} • Clipboard ${formatTimeoutLabel(settings.clipboardClearSeconds)}"
+                            },
                             onClick = { sectionName = SettingsSection.Autofill.name }
                         )
                     }
 
-                    SettingsSectionHeader("Sync & Backups")
+                    SettingsSectionHeader(if (isSimple) "Backups & Appearance" else "Sync & Backups")
                     SettingsGroupCard {
-                        val gitSubtitle = if (settings.gitRemoteUrl.isBlank()) {
-                            "Not configured"
-                        } else {
-                            "${settings.gitBranch} • ${if (settings.autoSyncEnabled) "Auto-sync on" else "Manual sync"}"
-                        }
                         SettingsNavRow(
-                            icon = Icons.Default.CloudUpload,
-                            title = "Private Git Encrypted Sync",
-                            subtitle = gitSubtitle,
-                            onClick = { sectionName = SettingsSection.GitSync.name }
+                            icon = Icons.Default.Download,
+                            title = if (isSimple) "Save & Restore Backups" else "Import & Export Backups",
+                            subtitle = if (isSimple) {
+                                "Keep a safe copy or move passwords from another app"
+                            } else {
+                                "Tesseract, Proton Pass, Bitwarden, 1Password, CSV, JSON"
+                            },
+                            onClick = { sectionName = SettingsSection.ImportExport.name }
                         )
                         SettingsInsetDivider()
                         SettingsNavRow(
-                            icon = Icons.Default.Download,
-                            title = "Import & Export Backups",
-                            subtitle = "Tesseract, Proton Pass, Bitwarden, 1Password, CSV, JSON",
-                            onClick = { sectionName = SettingsSection.ImportExport.name }
-                        )
-                    }
-
-                    SettingsSectionHeader("Preferences")
-                    SettingsGroupCard {
-                        SettingsNavRow(
                             icon = Icons.Default.Palette,
-                            title = "Appearance & Themes",
+                            title = if (isSimple) "Look & Feel" else "Appearance & Themes",
                             subtitle = "${settings.uiStyle.label} • ${settings.themePalette.label} • ${settings.themeMode.name}",
                             onClick = { sectionName = SettingsSection.Appearance.name }
                         )
                         SettingsInsetDivider()
                         SettingsNavRow(
-                            icon = Icons.Default.AlternateEmail,
-                            title = "Email Alias Relay",
-                            subtitle = "${settings.aliasRelayProvider.label} • ${settings.aliasDefaultDomain}",
-                            onClick = { sectionName = SettingsSection.AliasRelay.name }
-                        )
-                        SettingsInsetDivider()
-                        SettingsNavRow(
                             icon = Icons.Default.SystemUpdate,
                             title = "App Updates",
-                            subtitle = "GitHub Releases, Obtainium & Git builds • v$versionName",
+                            subtitle = if (isSimple) {
+                                "Check for new versions • v$versionName"
+                            } else {
+                                "GitHub Releases, Obtainium & Git builds • v$versionName"
+                            },
                             onClick = { sectionName = SettingsSection.AppUpdates.name }
                         )
+                    }
+
+                    val gitSubtitle = if (settings.gitRemoteUrl.isBlank()) {
+                        if (isSimple) "Optional private backup to your own GitHub" else "Not configured"
+                    } else {
+                        "${settings.gitBranch} • ${if (settings.autoSyncEnabled) "Auto-sync on" else "Manual sync"}"
+                    }
+
+                    if (!isSimple) {
+                        SettingsSectionHeader("Advanced & Sync Tools")
+                        SettingsGroupCard {
+                            SettingsNavRow(
+                                icon = Icons.Default.CloudUpload,
+                                title = "Private Git Encrypted Sync",
+                                subtitle = gitSubtitle,
+                                onClick = { sectionName = SettingsSection.GitSync.name }
+                            )
+                            SettingsInsetDivider()
+                            SettingsNavRow(
+                                icon = Icons.Default.AlternateEmail,
+                                title = "Email Alias Relay",
+                                subtitle = "${settings.aliasRelayProvider.label} • ${settings.aliasDefaultDomain}",
+                                onClick = { sectionName = SettingsSection.AliasRelay.name }
+                            )
+                        }
+                    } else {
+                        SettingsGroupCard {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showAdvancedHub = !showAdvancedHub }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        "Advanced & Sync Tools",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        "Git cloud sync & private forwarding emails",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Icon(
+                                    if (showAdvancedHub) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                    contentDescription = null
+                                )
+                            }
+                            if (showAdvancedHub) {
+                                SettingsInsetDivider(startInset = 16.dp)
+                                SettingsNavRow(
+                                    icon = Icons.Default.CloudUpload,
+                                    title = "Cloud Backup (Git)",
+                                    subtitle = gitSubtitle,
+                                    onClick = { sectionName = SettingsSection.GitSync.name }
+                                )
+                                SettingsInsetDivider()
+                                SettingsNavRow(
+                                    icon = Icons.Default.AlternateEmail,
+                                    title = "Private Forwarding Emails",
+                                    subtitle = "${settings.aliasRelayProvider.label} • ${settings.aliasDefaultDomain}",
+                                    onClick = { sectionName = SettingsSection.AliasRelay.name }
+                                )
+                            }
+                        }
                     }
 
                     val activeItemCount = unlocked.items.count { !it.isTrashed }
@@ -371,7 +511,11 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            "$activeItemCount item(s) • ${unlocked.vaults.size} vault(s) • Argon2id + AES-256-GCM",
+                            if (isSimple) {
+                                "$activeItemCount saved item(s) • Encrypted privately on this phone"
+                            } else {
+                                "$activeItemCount item(s) • ${unlocked.vaults.size} vault(s) • Argon2id + AES-256-GCM"
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -380,6 +524,8 @@ fun SettingsScreen(
 
                 SettingsSection.Security -> {
                     val bioSupported = remember { KeystoreHelper.isBiometricAvailable(context) }
+                    val isSimple = settings.simpleMode
+                    var showExtraSafety by rememberSaveable { mutableStateOf(!isSimple) }
 
                     SettingsSectionHeader("Unlock Method")
                     SettingsGroupCard {
@@ -404,16 +550,16 @@ fun SettingsScreen(
                                     Text(
                                         text = when (mode) {
                                             AppLockMode.None -> "None"
-                                            AppLockMode.MasterPassword -> "Master Password"
+                                            AppLockMode.MasterPassword -> if (isSimple) "Password" else "Master Password"
                                             AppLockMode.PinCode -> "PIN Code"
-                                            AppLockMode.Biometric -> "Biometric"
+                                            AppLockMode.Biometric -> if (isSimple) "Fingerprint / Face" else "Biometric"
                                         },
                                         style = MaterialTheme.typography.bodyLarge,
                                         color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                                     )
                                     if (!enabled) {
                                         Text(
-                                            text = if (mode == AppLockMode.PinCode) "Configure a PIN below first" else "Biometric hardware unavailable",
+                                            text = if (mode == AppLockMode.PinCode) "Set a PIN below first" else "Fingerprint hardware unavailable",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                                         )
@@ -453,22 +599,15 @@ fun SettingsScreen(
                         )
                         SettingsInsetDivider()
                         SettingsActionRow(
-                            icon = Icons.Default.Shield,
-                            title = if (settings.hasExtraPassword) "Extra Password On" else "Set Extra Password",
-                            subtitle = "Secondary password required alongside biometrics or PIN",
-                            onClick = { showExtraPwDialog = true }
-                        )
-                        SettingsInsetDivider()
-                        SettingsActionRow(
                             icon = Icons.Default.Password,
-                            title = "Change Master Password",
-                            subtitle = "Re-wrap vault root key with a new master password",
+                            title = if (isSimple) "Change Password" else "Change Master Password",
+                            subtitle = if (isSimple) "Pick a new main password" else "Re-wrap vault root key with a new master password",
                             onClick = { showChangeMasterDialog = true }
                         )
                         SettingsInsetDivider()
                         SettingsSwitchRow(
                             title = "Allow Screenshots & Recents Preview",
-                            subtitle = "Off = FLAG_SECURE blocks screen capture",
+                            subtitle = if (isSimple) "Off keeps passwords hidden from screenshots" else "Off = FLAG_SECURE blocks screen capture",
                             checked = settings.allowScreenshots,
                             onCheckedChange = { scope.launch { prefs.setAllowScreenshots(it) } }
                         )
@@ -481,17 +620,49 @@ fun SettingsScreen(
                         )
                     }
 
-                    SettingsSectionHeader("Wipe Local Vault on Failed Unlocks")
-                    val wipeOptions = listOf(0 to "Off", 5 to "5", 10 to "10", 20 to "20")
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        wipeOptions.forEachIndexed { index, (limit, label) ->
-                            SegmentedButton(
-                                selected = settings.wipeAfterFailedAttempts == limit,
-                                onClick = { scope.launch { prefs.setWipeAfterFailedAttempts(limit) } },
-                                shape = SegmentedButtonDefaults.itemShape(index = index, count = wipeOptions.size),
-                                icon = {}
+                    if (isSimple) {
+                        SettingsGroupCard {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showExtraSafety = !showExtraSafety }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Extra safety options", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                                    Text("Second lock word & auto-wipe", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Icon(
+                                    if (showExtraSafety) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                    contentDescription = null
+                                )
+                            }
+                        }
+                    }
+
+                    if (showExtraSafety) {
+                        SettingsGroupCard {
+                            SettingsActionRow(
+                                icon = Icons.Default.Shield,
+                                title = if (settings.hasExtraPassword) "Second Lock Word On" else "Set Optional Second Lock Word",
+                                subtitle = if (isSimple) "Extra password needed alongside fingerprint or PIN" else "Secondary password required alongside biometrics or PIN",
+                                onClick = { showExtraPwDialog = true }
+                            )
+                        }
+                        SettingsSectionHeader("Wipe Local Vault on Failed Unlocks")
+                        val wipeOptions = listOf(0 to "Off", 5 to "5", 10 to "10", 20 to "20")
+                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                            wipeOptions.forEachIndexed { index, (limit, label) ->
+                                SegmentedButton(
+                                    selected = settings.wipeAfterFailedAttempts == limit,
+                                    onClick = { scope.launch { prefs.setWipeAfterFailedAttempts(limit) } },
+                                    shape = SegmentedButtonDefaults.itemShape(index = index, count = wipeOptions.size),
+                                    icon = {}
+                                ) {
+                                    Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
                             }
                         }
                     }
@@ -1074,6 +1245,7 @@ fun SettingsScreen(
                 }
 
                 SettingsSection.AppUpdates -> {
+                    val isSimple = settings.simpleMode
                     var checkingUpdate by remember { mutableStateOf(false) }
                     var latestRelease by remember { mutableStateOf<AppUpdateRelease?>(null) }
                     var latestSha256 by remember { mutableStateOf<String?>(null) }
@@ -1082,13 +1254,18 @@ fun SettingsScreen(
                     var dispatchToken by remember { mutableStateOf("") }
                     var dispatchBranch by remember { mutableStateOf("main") }
                     var dispatchingBuild by remember { mutableStateOf(false) }
+                    var showAdvancedUpdates by rememberSaveable { mutableStateOf(!isSimple) }
 
                     GlassBanner(
-                        text = "To avoid triggering Play Protect warnings on sideloaded apps, Tesseract does not request self-install permission. Updates download through your browser or Obtainium from signed GitHub Releases (${AppUpdater.REPO_OWNER}/${AppUpdater.REPO_NAME}).",
+                        text = if (isSimple) {
+                            "Because Tesseract is open-source and outside Google Play, your phone may show a warning when installing an update. Tap \"Check for Updates\" below to get the newest official copy."
+                        } else {
+                            "To avoid triggering Play Protect warnings on sideloaded apps, Tesseract does not request self-install permission. Updates download through your browser or Obtainium from signed GitHub Releases (${AppUpdater.REPO_OWNER}/${AppUpdater.REPO_NAME})."
+                        },
                         accent = MaterialTheme.colorScheme.secondary
                     )
 
-                    SettingsSectionHeader("Installed Build")
+                    SettingsSectionHeader("Installed Version")
                     GlassCard(modifier = Modifier.fillMaxWidth()) {
                         Column(
                             modifier = Modifier.padding(16.dp),
@@ -1099,11 +1276,13 @@ fun SettingsScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold
                             )
-                            Text(
-                                "Source: github.com/${AppUpdater.REPO_OWNER}/${AppUpdater.REPO_NAME}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            if (!isSimple) {
+                                Text(
+                                    "Source: github.com/${AppUpdater.REPO_OWNER}/${AppUpdater.REPO_NAME}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                             Button(
                                 enabled = !checkingUpdate,
                                 onClick = {
@@ -1118,7 +1297,7 @@ fun SettingsScreen(
                                                 updateStatus = if (rel.isNewerThan(versionName)) {
                                                     "Update available: ${rel.tagName}"
                                                 } else {
-                                                    "You're on the latest release (${rel.tagName})."
+                                                    "You're up to date (${rel.tagName})."
                                                 }
                                             }
                                             .onFailure { err ->
@@ -1135,25 +1314,6 @@ fun SettingsScreen(
                                 } else {
                                     Text("Check for Updates")
                                 }
-                            }
-                            OutlinedButton(
-                                onClick = {
-                                    repo.suppressNextAutoLock()
-                                    runCatching {
-                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppUpdater.OBTAINIUM_ADD_URL)))
-                                    }.onFailure {
-                                        updateStatus = "Obtainium isn't installed — opening Obtainium releases."
-                                        updateIsError = false
-                                        runCatching {
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppUpdater.OBTAINIUM_RELEASES_URL)))
-                                        }
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(Icons.Default.OpenInNew, null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.size(6.dp))
-                                Text("Track Updates in Obtainium")
                             }
                         }
                     }
@@ -1172,7 +1332,7 @@ fun SettingsScreen(
                         } else {
                             "Unknown size"
                         }
-                        SettingsSectionHeader(if (isNewer) "Update Available" else "Latest Git Release")
+                        SettingsSectionHeader(if (isNewer) "Update Available" else "Latest Release")
                         GlassCard(
                             modifier = Modifier.fillMaxWidth(),
                             accentColor = if (isNewer) SuccessGreen else MaterialTheme.colorScheme.primary
@@ -1195,29 +1355,6 @@ fun SettingsScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                latestSha256?.let { sha ->
-                                    Text(
-                                        "SHA-256: ${sha.take(24)}…${sha.takeLast(8)}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        fontFamily = FontFamily.Monospace,
-                                        color = MaterialTheme.colorScheme.secondary
-                                    )
-                                    OutlinedButton(
-                                        onClick = {
-                                            ClipboardHelper.copy(
-                                                context = context,
-                                                label = "SHA-256",
-                                                text = sha,
-                                                isSensitive = false,
-                                                clearAfterSeconds = 0
-                                            )
-                                            publishStatus("Copied SHA-256 checksum.")
-                                        },
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text("Copy SHA-256 Checksum")
-                                    }
-                                }
                                 Button(
                                     onClick = {
                                         repo.suppressNextAutoLock()
@@ -1232,7 +1369,32 @@ fun SettingsScreen(
                                 ) {
                                     Icon(Icons.Default.Download, null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.size(6.dp))
-                                    Text(if (isNewer) "Download Update APK" else "Download Latest APK")
+                                    Text(if (isNewer) "Download Update" else "Download Latest Version")
+                                }
+                                if (showAdvancedUpdates) {
+                                    latestSha256?.let { sha ->
+                                        Text(
+                                            "SHA-256: ${sha.take(24)}…${sha.takeLast(8)}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontFamily = FontFamily.Monospace,
+                                            color = MaterialTheme.colorScheme.secondary
+                                        )
+                                        OutlinedButton(
+                                            onClick = {
+                                                ClipboardHelper.copy(
+                                                    context = context,
+                                                    label = "SHA-256",
+                                                    text = sha,
+                                                    isSensitive = false,
+                                                    clearAfterSeconds = 0
+                                                )
+                                                publishStatus("Copied SHA-256 checksum.")
+                                            },
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text("Copy SHA-256 Checksum")
+                                        }
+                                    }
                                 }
                                 OutlinedButton(
                                     onClick = {
@@ -1245,94 +1407,145 @@ fun SettingsScreen(
                                 ) {
                                     Icon(Icons.Default.OpenInNew, null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.size(6.dp))
-                                    Text("Open Release Notes")
+                                    Text("What’s New")
                                 }
                             }
                         }
                     }
 
-                    SettingsSectionHeader("Build Fresh APK from Git")
-                    GlassCard(modifier = Modifier.fillMaxWidth()) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Text(
-                                "Every push to main automatically builds a new APK on GitHub Actions. Optionally trigger a manual rebuild here with a GitHub token (actions:write, kept only in memory).",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            OutlinedTextField(
-                                value = dispatchBranch,
-                                onValueChange = { dispatchBranch = it },
-                                label = { Text("Branch") },
-                                singleLine = true,
-                                colors = glassTextFieldColors(),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            OutlinedTextField(
-                                value = dispatchToken,
-                                onValueChange = { dispatchToken = it },
-                                label = { Text("GitHub PAT (actions:write, optional)") },
-                                singleLine = true,
-                                visualTransformation = PasswordVisualTransformation(),
-                                colors = glassTextFieldColors(),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Button(
-                                enabled = !dispatchingBuild && dispatchToken.isNotBlank(),
-                                onClick = {
-                                    dispatchingBuild = true
-                                    updateStatus = null
-                                    updateIsError = false
-                                    val tok = dispatchToken
-                                    dispatchToken = ""
-                                    scope.launch {
-                                        AppUpdater.triggerGitHubBuild(tok, dispatchBranch)
-                                            .onSuccess {
-                                                updateStatus = "Build triggered on GitHub Actions ($dispatchBranch). Check back in ~2–3 min to install it."
-                                            }
-                                            .onFailure { err ->
-                                                updateIsError = true
-                                                updateStatus = err.message ?: "Failed to trigger build"
-                                            }
-                                        dispatchingBuild = false
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth()
+                    if (isSimple) {
+                        SettingsGroupCard {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { showAdvancedUpdates = !showAdvancedUpdates }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                if (dispatchingBuild) {
-                                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                                } else {
-                                    Text("Trigger Fresh Git Build")
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        "Advanced verification & Git builds",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        "Obtainium, SHA-256 checksums, manual GitHub rebuilds",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
                                 }
+                                Icon(
+                                    if (showAdvancedUpdates) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                    contentDescription = null
+                                )
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        }
+                    }
+
+                    if (showAdvancedUpdates) {
+                        GlassCard(modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
                                 OutlinedButton(
                                     onClick = {
                                         repo.suppressNextAutoLock()
                                         runCatching {
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppUpdater.RELEASES_PAGE_URL)))
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppUpdater.OBTAINIUM_ADD_URL)))
+                                        }.onFailure {
+                                            updateStatus = "Obtainium isn't installed — opening Obtainium releases."
+                                            updateIsError = false
+                                            runCatching {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppUpdater.OBTAINIUM_RELEASES_URL)))
+                                            }
                                         }
                                     },
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Icon(Icons.Default.OpenInNew, null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.size(6.dp))
-                                    Text("Releases")
+                                    Text("Track Updates in Obtainium")
                                 }
-                                OutlinedButton(
+                                HorizontalDivider()
+                                Text(
+                                    "Every push to main automatically builds a new APK on GitHub Actions. Optionally trigger a manual rebuild here with a GitHub token (actions:write, kept only in memory).",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                OutlinedTextField(
+                                    value = dispatchBranch,
+                                    onValueChange = { dispatchBranch = it },
+                                    label = { Text("Branch") },
+                                    singleLine = true,
+                                    colors = glassTextFieldColors(),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                OutlinedTextField(
+                                    value = dispatchToken,
+                                    onValueChange = { dispatchToken = it },
+                                    label = { Text("GitHub PAT (actions:write, optional)") },
+                                    singleLine = true,
+                                    visualTransformation = PasswordVisualTransformation(),
+                                    colors = glassTextFieldColors(),
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Button(
+                                    enabled = !dispatchingBuild && dispatchToken.isNotBlank(),
                                     onClick = {
-                                        repo.suppressNextAutoLock()
-                                        runCatching {
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppUpdater.ACTIONS_PAGE_URL)))
+                                        dispatchingBuild = true
+                                        updateStatus = null
+                                        updateIsError = false
+                                        val tok = dispatchToken
+                                        dispatchToken = ""
+                                        scope.launch {
+                                            AppUpdater.triggerGitHubBuild(tok, dispatchBranch)
+                                                .onSuccess {
+                                                    updateStatus = "Build triggered on GitHub Actions ($dispatchBranch). Check back in ~2–3 min to install it."
+                                                }
+                                                .onFailure { err ->
+                                                    updateIsError = true
+                                                    updateStatus = err.message ?: "Failed to trigger build"
+                                                }
+                                            dispatchingBuild = false
                                         }
                                     },
-                                    modifier = Modifier.weight(1f)
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Icon(Icons.Default.OpenInNew, null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.size(6.dp))
-                                    Text("Actions")
+                                    if (dispatchingBuild) {
+                                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                    } else {
+                                        Text("Trigger Fresh Git Build")
+                                    }
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            repo.suppressNextAutoLock()
+                                            runCatching {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppUpdater.RELEASES_PAGE_URL)))
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(Icons.Default.OpenInNew, null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.size(6.dp))
+                                        Text("Releases")
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            repo.suppressNextAutoLock()
+                                            runCatching {
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppUpdater.ACTIONS_PAGE_URL)))
+                                            }
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(Icons.Default.OpenInNew, null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.size(6.dp))
+                                        Text("Actions")
+                                    }
                                 }
                             }
                         }

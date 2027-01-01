@@ -2,6 +2,17 @@
 
 All notable changes to Tesseract (formerly PassForge) are documented in this file.
 
+## [1.4.0] - 2027-01-01
+
+### Added
+- **Simple vs. Power User Mode (Default: `Simple`):** Added a persistent **App Experience** toggle at the top of **Settings** so non-technical users get a calm, plain-English interface out of the box while every power-user feature (Git sync, email alias relays, SSH keys, custom fields, extra lock word, auto-wipe, SHA-256 verification, Obtainium, and manual Git builds) remains one tap away.
+- **Quick Setup Checklist:** Added a dismissible 3-step **Quick Setup** card on the home screen showing live checkmarks and 1-tap shortcuts for **Turn on Auto-fill**, **Add fingerprint or PIN**, and **Save a backup copy**.
+- **Friendly Onboarding & Recovery Help:** Streamlined `AuthScreen` into a warm **"Set up your safe"** flow with a 1-tap **4-word easy passphrase suggestion** (reusing `PasswordGenerator.generatePassphrase`), optional vault rename, calm plain-English strength messages, secondary Git restore link, and an expandable **"Forgot password?"** explanation card on unlock.
+
+### Changed
+- **Plain-English Settings & Add Sheet:** Translated everyday Settings labels, surfaced live **Auto-fill ON / OFF** status in the Settings hub, tucked technical sections under collapsible cards in Simple mode, hid the unconfigured cloud-push icon until Git sync is set up (or Power User mode is enabled), and updated the `+` sheet with everyday categories first and plain descriptions.
+- **Synced F-Droid Packaging Doc:** Updated `docs/F-DROID.md` from stale `v1.2.1` metadata to `v1.4.0` (`versionCode 16`) and measured APK size (`~7.31 MB` on `v1.3.0`).
+
 ## [1.3.0] - 2027-01-01
 
 ### Added
