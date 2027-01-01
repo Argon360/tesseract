@@ -8,17 +8,38 @@
         <package android:name="com.chrome.beta" android:maxLongVersionCode="10000000000" />
         <package android:name="com.chrome.dev" android:maxLongVersionCode="10000000000" />
         <package android:name="com.chrome.canary" android:maxLongVersionCode="10000000000" />
+        <package android:name="com.google.android.apps.chrome" android:maxLongVersionCode="10000000000" />
+        <package android:name="org.chromium.chrome" android:maxLongVersionCode="10000000000" />
         <package android:name="com.brave.browser" android:maxLongVersionCode="10000000000" />
         <package android:name="com.brave.browser_beta" android:maxLongVersionCode="10000000000" />
+        <package android:name="com.brave.browser_default" android:maxLongVersionCode="10000000000" />
         <package android:name="com.microsoft.emmx" android:maxLongVersionCode="10000000000" />
+        <package android:name="com.microsoft.emmx.beta" android:maxLongVersionCode="10000000000" />
         <package android:name="org.mozilla.firefox" android:maxLongVersionCode="10000000000" />
         <package android:name="org.mozilla.firefox_beta" android:maxLongVersionCode="10000000000" />
+        <package android:name="org.mozilla.fenix" android:maxLongVersionCode="10000000000" />
+        <package android:name="org.mozilla.fennec_fdroid" android:maxLongVersionCode="10000000000" />
         <package android:name="org.mozilla.focus" android:maxLongVersionCode="10000000000" />
+        <package android:name="org.ironfoxoss.ironfox" android:maxLongVersionCode="10000000000" />
+        <package android:name="io.github.forkmaintainers.iceraven" android:maxLongVersionCode="10000000000" />
+        <package android:name="org.gnu.icecat" android:maxLongVersionCode="10000000000" />
+        <package android:name="us.spotco.fennec_dos" android:maxLongVersionCode="10000000000" />
+        <package android:name="net.waterfox.android.release" android:maxLongVersionCode="10000000000" />
+        <package android:name="org.torproject.torbrowser" android:maxLongVersionCode="10000000000" />
+        <package android:name="org.torproject.torbrowser_alpha" android:maxLongVersionCode="10000000000" />
         <package android:name="com.opera.browser" android:maxLongVersionCode="10000000000" />
+        <package android:name="com.opera.browser.beta" android:maxLongVersionCode="10000000000" />
+        <package android:name="com.opera.gx" android:maxLongVersionCode="10000000000" />
         <package android:name="com.opera.mini.native" android:maxLongVersionCode="10000000000" />
+        <package android:name="com.opera.touch" android:maxLongVersionCode="10000000000" />
         <package android:name="com.vivaldi.browser" android:maxLongVersionCode="10000000000" />
         <package android:name="com.duckduckgo.mobile.android" android:maxLongVersionCode="10000000000" />
         <package android:name="com.sec.android.app.sbrowser" android:maxLongVersionCode="10000000000" />
+        <package android:name="com.kiwibrowser.browser" android:maxLongVersionCode="10000000000" />
+        <package android:name="com.ecosia.android" android:maxLongVersionCode="10000000000" />
+        <package android:name="com.qwant.liberty" android:maxLongVersionCode="10000000000" />
+        <package android:name="com.startpage.app" android:maxLongVersionCode="10000000000" />
+        <package android:name="mark.via.gp" android:maxLongVersionCode="10000000000" />
         <package android:name="org.cromite.cromite" android:maxLongVersionCode="10000000000" />
         <package android:name="app.vanadium.browser" android:maxLongVersionCode="10000000000" />
         <package android:name="org.ungoogled.chromium.stable" android:maxLongVersionCode="10000000000" />

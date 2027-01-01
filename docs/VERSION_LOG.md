@@ -4,6 +4,7 @@ All releases publish signed APKs and `.sha256` checksums on [GitHub Releases](ht
 
 | Version | `versionCode` | Release Date | Summary |
 | --- | :---: | :---: | --- |
+| **[1.3.0]** | `15` | 2027-01-01 | Proton Pass-inspired autofill overhaul: ancestor/sibling context walking, multilingual dictionaries, origin-isolated form clustering (`SignUp`/`Login`/`Totp`/`CreditCard`/`Identity`), direct 2FA/TOTP autofill, multi-step `clientState` autosave with `FLAG_DELAY_SAVE`, card dropdown list indexing, masked-password dot filtering, expanded browser allowlist, and `AutofillHeuristicsTest` |
 | **[1.2.1]** | `14` | 2027-01-01 | Pinned official Gradle `9.6.0` `distributionSha256Sum`, added 512×512 Fastlane `icon.png` & `changelogs/14.txt`, and documented measured `7.28 MB` APK size in `docs/F-DROID.md` |
 | **[1.2.0]** | `13` | 2027-01-01 | F-Droid & IzzyOnDroid readiness: added `GPL-3.0-or-later` `LICENSE`, switched permanent `applicationId` to `io.github.argon360.tesseract`, disabled `dependenciesInfo`, added Fastlane metadata (`fastlane/metadata/android/en-US/`), and added `docs/F-DROID.md` submission recipe |
 | **[1.1.0]** | `12` | 2027-01-01 | Rebranded to **Tesseract** (`Argon360/tesseract`) with glowing hypercube launcher icon, default **Tesseract** 4D wireframe theme & faceted crystal glass, removed `REQUEST_INSTALL_PACKAGES` to reduce Play Protect warnings, and added **Settings → App Updates** (GitHub Releases, SHA-256 copy, Obtainium deep link, optional GitHub Actions rebuild dispatch) |

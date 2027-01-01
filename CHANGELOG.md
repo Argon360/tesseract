@@ -2,6 +2,15 @@
 
 All notable changes to Tesseract (formerly PassForge) are documented in this file.
 
+## [1.3.0] - 2027-01-01
+
+### Added
+- **Proton Pass-Inspired Autofill Engine (`AutofillHeuristics.kt`):** Added leaf/pseudo-leaf node extraction, ancestor & sibling proximity context walking (up to 3 levels) for unlabeled inputs, multilingual accented keyword dictionaries (English, Spanish, French) with regex fallbacks, per-field denied-keyword filters (`mozac`, `composer`, `message`, `search`, `buscar`, `line2`, `connectionsroletag`, `toot_text`), multiline/autocorrect input rejection, forbidden-app screen suppression (`com.azure.authenticator`), credit-card context gating for expiration fields, and origin-isolated form clustering (`SignUp`, `Login`, `Totp`, `CreditCard`, `Identity`).
+- **Direct 2FA / TOTP Autofill:** Detects OTP/TOTP/2FA/MFA/`one-time-code` fields and offers live generated codes directly in autofill suggestions and `AutofillPickerActivity` (without touching the clipboard unless copying is requested for a non-OTP fill).
+- **Multi-Step Autosave (`MultiStepSaveState.kt`):** Tracks username and password `AutofillId`s across `FillResponse` `clientState` and searches all `request.fillContexts` on save, delays step-1 prompts with `FLAG_DELAY_SAVE` on Android 12+, skips noisy single-field browser save prompts, ignores `com.android.settings`, strips masked password dot placeholders (`•••••`), and avoids double-prefixing `https://` in `AutoSaveActivity`.
+- **Richer Card, Identity & Browser Support:** Added `MM/YY` vs `MM/YYYY` parsing, `AutofillValue.forList` dropdown index matching (including 2→4 digit year & leading-zero expansion), split cardholder first/last names, expanded Identity fields (first/middle/last name, email, organization, country, requiring ≥2 fields before triggering), self-autofill guard, non-default display inline check, ellipsized inline labels, and expanded browser `compatibility-packages` in `autofill_service.xml`.
+- **Unit Tests:** Added `AutofillHeuristicsTest` covering context walking, credit-card gating, denied keywords, forbidden screens, multilingual/TOTP hints, browser origin isolation, form clustering, expiration/dropdown formatting, and masked-password filtering.
+
 ## [1.2.1] - 2027-01-01
 
 ### Added

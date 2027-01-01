@@ -131,7 +131,16 @@ class AutoSaveActivity : FragmentActivity() {
                                                     email = if (isEmail) username else "",
                                                     username = if (!isEmail) username else "",
                                                     password = password,
-                                                    websites = if (domain.isNotBlank()) listOf("https://$domain") else emptyList(),
+                                                    websites = if (domain.isNotBlank()) {
+                                                        val normalizedUrl = if (domain.startsWith("http://") || domain.startsWith("https://")) {
+                                                            domain
+                                                        } else {
+                                                            "https://$domain"
+                                                        }
+                                                        listOf(normalizedUrl)
+                                                    } else {
+                                                        emptyList()
+                                                    },
                                                     packageNames = if (pkg.isNotBlank()) listOf(pkg) else emptyList()
                                                 ),
                                                 createdAt = now,

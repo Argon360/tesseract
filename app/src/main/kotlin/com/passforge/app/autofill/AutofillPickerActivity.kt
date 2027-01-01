@@ -74,6 +74,13 @@ class AutofillPickerActivity : FragmentActivity() {
             @Suppress("DEPRECATION")
             intent.getParcelableExtra(EXTRA_PASSWORD_ID)
         }
+        val totpId: AutofillId? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(EXTRA_TOTP_ID, AutofillId::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableExtra(EXTRA_TOTP_ID)
+        }
+        val isTotpMode = totpId != null && usernameId == null && passwordId == null
 
         setContent {
             val authState by repo.authState.collectAsState()
@@ -100,8 +107,9 @@ class AutofillPickerActivity : FragmentActivity() {
                         val matchedIds = remember(s.items, targetPkg, targetDomain) {
                             repo.findAutofillMatches(targetPkg, targetDomain).map { it.id }.toSet()
                         }
-                        val logins = remember(s.items, query, matchedIds) {
+                        val logins = remember(s.items, query, matchedIds, isTotpMode) {
                             s.items.filter { !it.isTrashed && it.content is ItemContent.Login }
+                                .filter { !isTotpMode || (it.content as ItemContent.Login).totpUri.isNotBlank() }
                                 .filter {
                                     query.isBlank() || it.title.contains(query, ignoreCase = true) ||
                                         (it.content as ItemContent.Login).email.contains(query, ignoreCase = true) ||
@@ -115,7 +123,7 @@ class AutofillPickerActivity : FragmentActivity() {
                             contentColor = MaterialTheme.colorScheme.onBackground,
                             topBar = {
                                 TopAppBar(
-                                    title = { Text("Select Login to Autofill") },
+                                    title = { Text(if (isTotpMode) "Select 2FA Code" else "Select Login to Autofill") },
                                     colors = glassTopAppBarColors()
                                 )
                             }
@@ -129,7 +137,7 @@ class AutofillPickerActivity : FragmentActivity() {
                                 OutlinedTextField(
                                     value = query,
                                     onValueChange = { query = it },
-                                    label = { Text("Search logins") },
+                                    label = { Text(if (isTotpMode) "Search 2FA logins" else "Search logins") },
                                     colors = glassTextFieldColors(),
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -137,7 +145,12 @@ class AutofillPickerActivity : FragmentActivity() {
                                     items(logins, key = { it.id }) { item ->
                                         val login = item.content as ItemContent.Login
                                         val baseSub = login.email.ifBlank { login.username }.ifBlank { "No username" }
-                                        val sub = if (item.id in matchedIds) "Matches • $baseSub" else baseSub
+                                        val sub = when {
+                                            item.id in matchedIds && isTotpMode -> "Matches • 2FA • $baseSub"
+                                            isTotpMode -> "2FA • $baseSub"
+                                            item.id in matchedIds -> "Matches • $baseSub"
+                                            else -> baseSub
+                                        }
                                         ListItem(
                                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                                             headlineContent = { Text(item.title) },
@@ -148,6 +161,7 @@ class AutofillPickerActivity : FragmentActivity() {
                                                     login = login,
                                                     usernameId = usernameId,
                                                     passwordId = passwordId,
+                                                    totpId = totpId,
                                                     copyTotp = settings.copyTotpOnAutofill,
                                                     clearClipboardSec = settings.clipboardClearSeconds
                                                 )
@@ -191,6 +205,7 @@ class AutofillPickerActivity : FragmentActivity() {
         login: ItemContent.Login,
         usernameId: AutofillId?,
         passwordId: AutofillId?,
+        totpId: AutofillId?,
         copyTotp: Boolean,
         clearClipboardSec: Int
     ) {
@@ -200,6 +215,7 @@ class AutofillPickerActivity : FragmentActivity() {
         val builder = Dataset.Builder()
         val user = login.email.ifBlank { login.username }
         var hasAnyField = false
+        var filledTotpDirectly = false
         if (usernameId != null && user.isNotBlank()) {
             setField(builder, usernameId, AutofillValue.forText(user), pres)
             hasAnyField = true
@@ -208,13 +224,20 @@ class AutofillPickerActivity : FragmentActivity() {
             setField(builder, passwordId, AutofillValue.forText(login.password), pres)
             hasAnyField = true
         }
+        if (totpId != null && login.totpUri.isNotBlank()) {
+            TotpEngine.generateCode(login.totpUri).onSuccess { code ->
+                setField(builder, totpId, AutofillValue.forText(code.code), pres)
+                hasAnyField = true
+                filledTotpDirectly = true
+            }
+        }
         if (!hasAnyField) {
             setResult(Activity.RESULT_CANCELED)
             finish()
             return
         }
 
-        if (copyTotp && login.totpUri.isNotBlank()) {
+        if (copyTotp && !filledTotpDirectly && login.totpUri.isNotBlank()) {
             TotpEngine.generateCode(login.totpUri).onSuccess { code ->
                 ClipboardHelper.copy(this, "2FA Code", code.code, true, clearClipboardSec)
             }
@@ -245,5 +268,6 @@ class AutofillPickerActivity : FragmentActivity() {
         const val EXTRA_DOMAIN = "extra_domain"
         const val EXTRA_USERNAME_ID = "extra_username_id"
         const val EXTRA_PASSWORD_ID = "extra_password_id"
+        const val EXTRA_TOTP_ID = "extra_totp_id"
     }
 }

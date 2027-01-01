@@ -1,0 +1,7 @@
+Major autofill upgrade inspired by Proton Pass:
+- Smarter field detection using nearby label context and multilingual hints (EN/ES/FR)
+- Origin-isolated form grouping for logins, sign-ups, cards, identities, and 2FA fields
+- Direct 2FA/TOTP code autofill into OTP boxes without needing the clipboard
+- Reliable 2-step login autosave across screens with masked-password filtering
+- Card expiration dropdown matching (MM/YY & MM/YYYY) and split cardholder names
+- Expanded browser compatibility list and improved inline suggestion labels
