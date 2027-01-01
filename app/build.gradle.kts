@@ -9,12 +9,17 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.passforge.app"
+        applicationId = "io.github.argon360.tesseract"
         minSdk = 27
         targetSdk = 36
-        versionCode = 12
-        versionName = "1.1.0"
+        versionCode = 13
+        versionName = "1.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     val releaseKeystorePath = System.getenv("PASSFORGE_KEYSTORE_PATH")

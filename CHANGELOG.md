@@ -2,6 +2,16 @@
 
 All notable changes to Tesseract (formerly PassForge) are documented in this file.
 
+## [1.2.0] - 2027-01-01
+
+### Added
+- **GPL-3.0-or-later License:** Added root `LICENSE` file for F-Droid and open-source compliance.
+- **F-Droid / IzzyOnDroid Metadata:** Added `fastlane/metadata/android/en-US/` store metadata, `changelogs/13.txt`, and `docs/F-DROID.md` submission recipe.
+
+### Changed
+- **New Permanent `applicationId`:** Changed from `com.passforge.app` to `io.github.argon360.tesseract` (and updated `shortcuts.xml` target packages) ahead of F-Droid submission. Existing users should export an encrypted backup or sync to Git before installing `v1.2.0`, then restore inside the new app.
+- **Disabled `dependenciesInfo`:** Set `includeInApk = false` and `includeInBundle = false` in `app/build.gradle.kts` to satisfy F-Droid / IzzyOnDroid APK checks.
+
 ## [1.1.0] - 2027-01-01
 
 ### Added

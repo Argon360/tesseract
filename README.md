@@ -81,10 +81,13 @@ Export anytime to encrypted backups, JSON, or CSV — your data is never locked 
 
 ## Get Tesseract
 
-- **Download APK (Android 8.1+):** Get the latest signed release with SHA-256 checksums from [GitHub Releases](https://github.com/Argon360/tesseract/releases/latest) (or update in-place via **Settings → App Updates**).
+- **Download APK (Android 8.1+):** Get the latest signed release with SHA-256 checksums from [GitHub Releases](https://github.com/Argon360/tesseract/releases/latest) (or track updates via **Obtainium** from **Settings → App Updates**).
+- **Migrating from `com.passforge.app`:** Starting with `v1.2.0`, Tesseract uses the permanent package ID `io.github.argon360.tesseract`. Export an encrypted backup (or sync to your private Git repo) before installing `v1.2.0`, then import or restore inside the new app.
+- **License:** [GNU GPL v3.0 or later](LICENSE) (`GPL-3.0-or-later`).
 - **User Manual:** Walkthroughs for setup, Chrome autofill, passkeys, Watchtower, Git sync, backups, and the companion CLI are in [docs/USER_MANUAL.md](docs/USER_MANUAL.md) (mirrored at [USER_MANUAL.md](USER_MANUAL.md)).
 - **Want to know how it works under the hood?** Browse the full [Documentation Hub](docs/README.md):
   - [Architecture & Security Design](docs/ARCHITECTURE.md)
+  - [F-Droid & IzzyOnDroid Packaging Guide](docs/F-DROID.md)
   - [Version Log](docs/VERSION_LOG.md) & [CHANGELOG.md](CHANGELOG.md)
   - [Bug Audit & Hardening Report](docs/BUG_AUDIT_REPORT.md)
   - [Test & Lint Verification Report](docs/TEST_AND_LINT_REPORT.md)

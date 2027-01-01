@@ -1,0 +1,4 @@
+• F-Droid & IzzyOnDroid release packaging with GPL-3.0-or-later license and Fastlane metadata
+• New permanent applicationId: io.github.argon360.tesseract (export a backup first if migrating from com.passforge.app)
+• Disabled Android dependenciesInfo metadata block in APK builds
+• Clean v1.2.0 release tag built from source

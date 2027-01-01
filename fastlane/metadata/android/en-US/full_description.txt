@@ -1,0 +1,15 @@
+Tesseract is an open-source, offline-first password manager for Android with a companion desktop CLI. Your entire vault is encrypted locally on your device using Argon2id and AES-256-GCM, with zero third-party cloud servers, accounts, subscriptions, or trackers.
+
+KEY FEATURES
+
+• Private Git Sync: Back up and sync encrypted snapshots across devices using any private Git repository (GitHub, GitLab, Gitea, or self-hosted). Includes side-by-side offline conflict resolution (Keep Local, Keep Remote, or Keep Both).
+• 8 Item Categories: Logins (with 2FA and passkeys), Email Aliases, Credit Cards, Secure Notes, Identities, Wi-Fi Networks (with scannable QR codes), SSH Keys (Ed25519 / RSA), and Custom Entries with encrypted file attachments up to 25 MiB and in-memory previews.
+• Built-In 2FA Authenticator: Dedicated live 2FA Codes view with countdown timers and one-tap copy, camera QR scanning for otpauth:// URIs, and account selection from Google Authenticator migration QR codes.
+• Email Alias Relays: Optionally provision, pause, and reactivate forwarding aliases via SimpleLogin, addy.io, or Cloudflare Email Routing, or use local placeholder aliases offline.
+• System Autofill & Passkeys: Autofill logins, credit cards, and identities across apps and browsers with strict domain matching (plus Android 14+ Credential Manager passkeys).
+• Security Center & Watchtower: Detects weak, reused, stale, and missing-2FA logins, expiring cards, and upcoming custom dates. Includes optional privacy-preserving Have I Been Pwned k-anonymity breach checks.
+• Generators & History: Random passwords, memorable passphrases, usernames, email aliases, and SSH keys with encrypted 14-day history.
+• Privacy & Customization: Biometrics, PIN, master password, optional extra password, per-item re-authentication, screenshot blocking, app-switcher privacy cover, clipboard auto-clear, optional failed-unlock wipe, and multiple themes including a 4D hypercube crystalline dark/light style and dynamic Material colors (Android 12+).
+• Broad Import & Export: Auto-detects Proton Pass, Bitwarden, 1Password, KeePass (XML/CSV), Chrome, Edge, Brave, Firefox, Safari/Apple Passwords, LastPass, Dashlane, Keeper, JSON, CSV, encrypted backups, and direct pasted text.
+
+Note: Updating from older com.passforge.app builds requires exporting an encrypted backup first, installing Tesseract (io.github.argon360.tesseract), and importing your backup or restoring from Git.
