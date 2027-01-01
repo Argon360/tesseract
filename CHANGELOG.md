@@ -1,6 +1,16 @@
 # Changelog
 
-All notable changes to PassForge Android are documented in this file.
+All notable changes to Tesseract (formerly PassForge) are documented in this file.
+
+## [1.1.0] - 2027-01-01
+
+### Added
+- **Tesseract Theme & Launcher Icon:** Introduced the default **Tesseract** color palette (dark *Space Stone Void* and light *Glacial Crystal*), animated 4D rotating hypercube backdrop (`Liquid Glass`), subtle wireframe watermark (`Android 18`), faceted crystal card/dock/FAB geometry, and a glowing geometric Tesseract adaptive launcher icon.
+- **Play-Protect-Friendly App Updates:** Added **Settings → App Updates** to check signed GitHub Releases (`Argon360/tesseract`), view and copy the published SHA-256 checksum, open APK downloads in the browser, track updates automatically in **Obtainium**, and optionally dispatch a fresh GitHub Actions build from `main`.
+
+### Changed
+- **Rebranded to Tesseract:** Updated user-facing app, Autofill, Passkey, Quick Settings tile, lock screen, CLI, Git sync, workflow, and documentation names to **Tesseract** while preserving internal package/storage/encryption compatibility (`com.passforge.app`, `.passforge.enc.json`).
+- **Removed `REQUEST_INSTALL_PACKAGES`:** Dropped the self-install permission and `updates/` cache path to reduce Play Protect false-positive warnings on sideloaded APKs and shrink the app's permission footprint.
 
 ## [1.0.10] - 2026-12-11
 

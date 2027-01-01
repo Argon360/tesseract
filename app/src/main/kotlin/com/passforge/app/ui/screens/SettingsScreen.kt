@@ -48,7 +48,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -69,7 +68,6 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -82,12 +80,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import android.view.autofill.AutofillManager
 import com.passforge.app.BuildConfig
+import com.passforge.app.clipboard.ClipboardHelper
 import com.passforge.app.data.AppLockMode
 import com.passforge.app.data.AppPreferences
 import com.passforge.app.data.PassForgeSettings
@@ -353,7 +353,7 @@ fun SettingsScreen(
                         SettingsNavRow(
                             icon = Icons.Default.SystemUpdate,
                             title = "App Updates",
-                            subtitle = "Build from Git & install update • v$versionName",
+                            subtitle = "GitHub Releases, Obtainium & Git builds • v$versionName",
                             onClick = { sectionName = SettingsSection.AppUpdates.name }
                         )
                     }
@@ -1075,9 +1075,8 @@ fun SettingsScreen(
 
                 SettingsSection.AppUpdates -> {
                     var checkingUpdate by remember { mutableStateOf(false) }
-                    var downloadingUpdate by remember { mutableStateOf(false) }
-                    var downloadProgress by remember { mutableFloatStateOf(0f) }
                     var latestRelease by remember { mutableStateOf<AppUpdateRelease?>(null) }
+                    var latestSha256 by remember { mutableStateOf<String?>(null) }
                     var updateStatus by remember { mutableStateOf<String?>(null) }
                     var updateIsError by remember { mutableStateOf(false) }
                     var dispatchToken by remember { mutableStateOf("") }
@@ -1085,7 +1084,7 @@ fun SettingsScreen(
                     var dispatchingBuild by remember { mutableStateOf(false) }
 
                     GlassBanner(
-                        text = "Android can't compile Gradle/Kotlin APKs on-device, so updates build cleanly from Git on GitHub Actions (${AppUpdater.REPO_OWNER}/${AppUpdater.REPO_NAME}). Every APK is verified via SHA-256 before installing.",
+                        text = "To avoid triggering Play Protect warnings on sideloaded apps, Tesseract does not request self-install permission. Updates download through your browser or Obtainium from signed GitHub Releases (${AppUpdater.REPO_OWNER}/${AppUpdater.REPO_NAME}).",
                         accent = MaterialTheme.colorScheme.secondary
                     )
 
@@ -1106,7 +1105,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Button(
-                                enabled = !checkingUpdate && !downloadingUpdate,
+                                enabled = !checkingUpdate,
                                 onClick = {
                                     checkingUpdate = true
                                     updateStatus = null
@@ -1115,10 +1114,11 @@ fun SettingsScreen(
                                         AppUpdater.checkLatestRelease()
                                             .onSuccess { rel ->
                                                 latestRelease = rel
+                                                latestSha256 = AppUpdater.fetchSha256Checksum(rel).getOrNull()
                                                 updateStatus = if (rel.isNewerThan(versionName)) {
                                                     "Update available: ${rel.tagName}"
                                                 } else {
-                                                    "Latest Git build (${rel.tagName}) is ready to reinstall."
+                                                    "You're on the latest release (${rel.tagName})."
                                                 }
                                             }
                                             .onFailure { err ->
@@ -1135,6 +1135,25 @@ fun SettingsScreen(
                                 } else {
                                     Text("Check for Updates")
                                 }
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    repo.suppressNextAutoLock()
+                                    runCatching {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppUpdater.OBTAINIUM_ADD_URL)))
+                                    }.onFailure {
+                                        updateStatus = "Obtainium isn't installed — opening Obtainium releases."
+                                        updateIsError = false
+                                        runCatching {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(AppUpdater.OBTAINIUM_RELEASES_URL)))
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Default.OpenInNew, null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.size(6.dp))
+                                Text("Track Updates in Obtainium")
                             }
                         }
                     }
@@ -1176,57 +1195,57 @@ fun SettingsScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                                if (downloadingUpdate) {
-                                    LinearProgressIndicator(
-                                        progress = { downloadProgress },
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
+                                latestSha256?.let { sha ->
                                     Text(
-                                        "Downloading & verifying SHA-256... ${(downloadProgress * 100).toInt()}%",
+                                        "SHA-256: ${sha.take(24)}…${sha.takeLast(8)}",
                                         style = MaterialTheme.typography.bodySmall,
+                                        fontFamily = FontFamily.Monospace,
                                         color = MaterialTheme.colorScheme.secondary
                                     )
+                                    OutlinedButton(
+                                        onClick = {
+                                            ClipboardHelper.copy(
+                                                context = context,
+                                                label = "SHA-256",
+                                                text = sha,
+                                                isSensitive = false,
+                                                clearAfterSeconds = 0
+                                            )
+                                            publishStatus("Copied SHA-256 checksum.")
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text("Copy SHA-256 Checksum")
+                                    }
                                 }
                                 Button(
-                                    enabled = !downloadingUpdate && !checkingUpdate,
                                     onClick = {
-                                        if (!AppUpdater.canInstallUpdates(context)) {
-                                            repo.suppressNextAutoLock()
-                                            updateStatus = "Enable 'Install unknown apps' for Tesseract, then tap Install again."
-                                            updateIsError = false
-                                            runCatching { AppUpdater.openInstallPermissionSettings(context) }
-                                                .onFailure {
-                                                    updateIsError = true
-                                                    updateStatus = "Open Android Settings > Apps > Tesseract > Install unknown apps."
-                                                }
-                                            return@Button
-                                        }
-                                        downloadingUpdate = true
-                                        downloadProgress = 0f
-                                        updateStatus = null
-                                        updateIsError = false
-                                        scope.launch {
-                                            AppUpdater.downloadAndVerifyApk(context, rel) { p ->
-                                                downloadProgress = p
-                                            }.onSuccess { verified ->
-                                                val shaNote = if (verified.checksumVerified) "SHA-256 verified" else "Checksum unavailable"
-                                                updateStatus = "$shaNote • Launching installer..."
-                                                repo.suppressNextAutoLock()
-                                                AppUpdater.launchInstaller(context, verified.file)
-                                                    .onFailure { err ->
-                                                        updateIsError = true
-                                                        updateStatus = "Could not launch installer: ${err.message}"
-                                                    }
-                                            }.onFailure { err ->
-                                                updateIsError = true
-                                                updateStatus = "Update failed: ${err.message}"
-                                            }
-                                            downloadingUpdate = false
+                                        repo.suppressNextAutoLock()
+                                        runCatching {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(rel.apkUrl)))
+                                        }.onFailure { err ->
+                                            updateIsError = true
+                                            updateStatus = "Could not open browser: ${err.message}"
                                         }
                                     },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text(if (isNewer) "Download & Install Update" else "Reinstall Latest Git Build")
+                                    Icon(Icons.Default.Download, null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.size(6.dp))
+                                    Text(if (isNewer) "Download Update APK" else "Download Latest APK")
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        repo.suppressNextAutoLock()
+                                        runCatching {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(rel.htmlUrl)))
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Default.OpenInNew, null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.size(6.dp))
+                                    Text("Open Release Notes")
                                 }
                             }
                         }

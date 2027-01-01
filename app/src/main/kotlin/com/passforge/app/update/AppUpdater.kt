@@ -1,11 +1,5 @@
 package com.passforge.app.update
 
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
-import androidx.core.content.FileProvider
 import com.passforge.core.crypto.PassForgeJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -14,11 +8,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
-import java.io.File
-import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URI
-import java.security.MessageDigest
 
 data class AppUpdateRelease(
     val tagName: String,
@@ -37,33 +28,38 @@ data class AppUpdateRelease(
         AppUpdater.compareSemver(normalizedVersion(), currentVersionName.trim().removePrefix("v").removePrefix("V")) > 0
 }
 
-data class VerifiedApk(
-    val file: File,
-    val sha256Hex: String,
-    val checksumVerified: Boolean
-)
-
 /**
  * Checks the latest Tesseract APK built from Git via GitHub Actions / Releases,
- * optionally triggers a fresh GitHub Actions build dispatch, verifies SHA-256
- * checksum integrity, and hands the APK off to Android's native package installer.
+ * fetches its published SHA-256 checksum, optionally triggers a fresh GitHub Actions
+ * build dispatch, and delegates installation to the browser or Obtainium so the app
+ * never needs the sensitive REQUEST_INSTALL_PACKAGES permission.
  */
 object AppUpdater {
     const val REPO_OWNER = "Argon360"
     const val REPO_NAME = "tesseract"
     const val WORKFLOW_FILE = "build-release.yml"
+    const val REPO_PAGE_URL = "https://github.com/$REPO_OWNER/$REPO_NAME"
     const val RELEASES_PAGE_URL = "https://github.com/$REPO_OWNER/$REPO_NAME/releases"
     const val ACTIONS_PAGE_URL = "https://github.com/$REPO_OWNER/$REPO_NAME/actions"
+    const val OBTAINIUM_ADD_URL = "obtainium://add/https://github.com/$REPO_OWNER/$REPO_NAME"
+    const val OBTAINIUM_RELEASES_URL = "https://github.com/ImranR98/Obtainium/releases/latest"
 
     private const val LATEST_RELEASE_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/releases/latest"
     private const val DISPATCH_API = "https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/actions/workflows/$WORKFLOW_FILE/dispatches"
     private const val USER_AGENT = "Tesseract-Android"
-    private const val MAX_APK_BYTES = 150L * 1024L * 1024L
 
     suspend fun checkLatestRelease(): Result<AppUpdateRelease> = withContext(Dispatchers.IO) {
         runCatching {
             val json = httpGetText(LATEST_RELEASE_API, accept = "application/vnd.github+json")
             parseReleaseJson(json)
+        }
+    }
+
+    suspend fun fetchSha256Checksum(release: AppUpdateRelease): Result<String?> = withContext(Dispatchers.IO) {
+        runCatching {
+            val shaUrl = release.sha256Url ?: return@runCatching null
+            require(shaUrl.startsWith("https://", ignoreCase = true)) { "Refusing non-HTTPS checksum URL" }
+            parseSha256Text(httpGetText(shaUrl, accept = "text/plain"))
         }
     }
 
@@ -96,83 +92,6 @@ object AppUpdater {
                 }
             }
         }
-
-    suspend fun downloadAndVerifyApk(
-        context: Context,
-        release: AppUpdateRelease,
-        onProgress: (Float) -> Unit = {}
-    ): Result<VerifiedApk> = withContext(Dispatchers.IO) {
-        runCatching {
-            require(release.apkUrl.startsWith("https://", ignoreCase = true)) {
-                "Refusing non-HTTPS APK download URL"
-            }
-
-            val updatesDir = File(context.cacheDir, "updates").apply {
-                mkdirs()
-                listFiles()?.forEach { it.delete() }
-            }
-            val safeName = release.apkName
-                .replace(Regex("[^A-Za-z0-9._-]"), "_")
-                .ifBlank { "tesseract-update.apk" }
-                .let { if (it.endsWith(".apk", ignoreCase = true)) it else "$it.apk" }
-            val destFile = File(updatesDir, safeName)
-
-            val expectedSha = release.sha256Url?.let { shaUrl ->
-                runCatching { parseSha256Text(httpGetText(shaUrl, accept = "text/plain")) }.getOrNull()
-            }
-
-            val computedSha = downloadFileWithSha256(release.apkUrl, destFile, release.apkSizeBytes, onProgress)
-
-            if (expectedSha != null) {
-                val matches = MessageDigest.isEqual(
-                    expectedSha.lowercase().encodeToByteArray(),
-                    computedSha.lowercase().encodeToByteArray()
-                )
-                if (!matches) {
-                    destFile.delete()
-                    throw SecurityException("APK SHA-256 checksum mismatch — download deleted for safety")
-                }
-            }
-
-            VerifiedApk(
-                file = destFile,
-                sha256Hex = computedSha,
-                checksumVerified = expectedSha != null
-            )
-        }
-    }
-
-    fun canInstallUpdates(context: Context): Boolean =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.packageManager.canRequestPackageInstalls()
-        } else {
-            true
-        }
-
-    fun openInstallPermissionSettings(context: Context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val intent = Intent(
-                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                Uri.parse("package:${context.packageName}")
-            ).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            context.startActivity(intent)
-        }
-    }
-
-    fun launchInstaller(context: Context, apkFile: File): Result<Unit> = runCatching {
-        val uri = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
-            apkFile
-        )
-        val intent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(uri, "application/vnd.android.package-archive")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(intent)
-    }
 
     internal fun parseReleaseJson(jsonText: String): AppUpdateRelease {
         val root = PassForgeJson.parseToJsonElement(jsonText) as? JsonObject
@@ -252,53 +171,6 @@ object AppUpdater {
                 error("HTTP $code from GitHub: ${body.take(180)}")
             }
             return body
-        } finally {
-            conn.disconnect()
-        }
-    }
-
-    private fun downloadFileWithSha256(
-        urlString: String,
-        destFile: File,
-        expectedSize: Long,
-        onProgress: (Float) -> Unit
-    ): String {
-        val conn = (URI(urlString).toURL().openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            instanceFollowRedirects = true
-            connectTimeout = 15_000
-            readTimeout = 30_000
-            setRequestProperty("User-Agent", USER_AGENT)
-        }
-        try {
-            val code = conn.responseCode
-            if (code !in 200..299) {
-                error("APK download failed (HTTP $code)")
-            }
-            val totalBytes = if (conn.contentLengthLong > 0) conn.contentLengthLong else expectedSize
-            val digest = MessageDigest.getInstance("SHA-256")
-            var downloaded = 0L
-            val buffer = ByteArray(16 * 1024)
-            conn.inputStream.use { input ->
-                FileOutputStream(destFile).use { output ->
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read <= 0) break
-                        downloaded += read
-                        require(downloaded <= MAX_APK_BYTES) { "APK exceeds maximum allowed size" }
-                        digest.update(buffer, 0, read)
-                        output.write(buffer, 0, read)
-                        if (totalBytes > 0) {
-                            onProgress((downloaded.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f))
-                        }
-                    }
-                }
-            }
-            onProgress(1f)
-            return digest.digest().joinToString("") { "%02x".format(it) }
-        } catch (t: Throwable) {
-            destFile.delete()
-            throw t
         } finally {
             conn.disconnect()
         }
