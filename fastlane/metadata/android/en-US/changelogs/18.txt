@@ -1,0 +1,5 @@
+• Redesigned in official Android Material Design 3 (developer.android.com/design/ui/mobile)
+• Android 12+ Dynamic Color (adapt to wallpaper, toggleable in Settings) + HCT fallback palette
+• Adaptive navigation: native M3 NavigationBar on phones and NavigationRail on tablets/foldables
+• Native M3 tonal surfaces, FloatingActionButton, FilterChips, TopAppBar, and circular progress rings
+• Removed Haze blur dependency for smoother performance and a smaller APK

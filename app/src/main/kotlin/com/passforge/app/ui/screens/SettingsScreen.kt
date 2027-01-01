@@ -2,6 +2,7 @@ package com.passforge.app.ui.screens
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -109,6 +110,7 @@ import com.passforge.app.ui.theme.GlassBanner
 import com.passforge.app.ui.theme.GlassCard
 import com.passforge.app.ui.theme.GlassIconOrb
 import com.passforge.app.ui.theme.InkdayTickDial
+import com.passforge.app.ui.theme.LocalDynamicColorActive
 import com.passforge.app.ui.theme.LocalBottomDockPadding
 import com.passforge.app.ui.theme.SuccessGreen
 import com.passforge.app.ui.theme.glassTextFieldColors
@@ -430,7 +432,11 @@ fun SettingsScreen(
                         SettingsNavRow(
                             icon = Icons.Default.Palette,
                             title = if (isSimple) "Look & Feel" else "Appearance",
-                            subtitle = "Inkday • ${settings.themeMode.name}",
+                            subtitle = if (settings.dynamicColorEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                "Material 3 • Dynamic • ${settings.themeMode.name}"
+                            } else {
+                                "Material 3 • ${settings.themeMode.name}"
+                            },
                             onClick = { sectionName = SettingsSection.Appearance.name }
                         )
                         SettingsInsetDivider()
@@ -968,45 +974,70 @@ fun SettingsScreen(
                 }
 
                 SettingsSection.Appearance -> {
+                    val dynamicActive = LocalDynamicColorActive.current
+                    val supportsDynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                     SettingsSectionHeader("Preview")
                     GlassCard(modifier = Modifier.fillMaxWidth()) {
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            InkdayTickDial(
-                                progress = 0.78f,
-                                activeColor = MaterialTheme.colorScheme.primary,
-                                tickCount = 24,
-                                modifier = Modifier.size(46.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.Key,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text("Sample Login", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                InkdayTickDial(
+                                    progress = 0.82f,
+                                    activeColor = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(46.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Key,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Sample Login", style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        if (dynamicActive) "Material 3 • Dynamic Color" else "Material 3 • Tesseract Palette",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                                 Text(
-                                    "Inkday design language",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    settings.themeMode.name,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
                                 )
                             }
-                            Text(
-                                settings.themeMode.name,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(
+                                    MaterialTheme.colorScheme.primary,
+                                    MaterialTheme.colorScheme.secondaryContainer,
+                                    MaterialTheme.colorScheme.tertiaryContainer,
+                                    MaterialTheme.colorScheme.surfaceContainerHighest
+                                ).forEach { swatch ->
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(10.dp)
+                                            .clip(RoundedCornerShape(5.dp))
+                                            .background(swatch)
+                                    )
+                                }
+                            }
                         }
                     }
 
-                    SettingsSectionHeader("Appearance")
+                    SettingsSectionHeader("Theme")
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         ThemeMode.entries.forEachIndexed { index, mode ->
                             SegmentedButton(
@@ -1021,12 +1052,19 @@ fun SettingsScreen(
                         }
                     }
 
-                    Text(
-                        "Tesseract uses the unified Inkday style — high-contrast obsidian ink in Dark mode and crisp warm paper in Light mode.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp)
-                    )
+                    SettingsGroupCard {
+                        SettingsSwitchRow(
+                            title = "Dynamic Color",
+                            subtitle = if (supportsDynamic) {
+                                "Adapt colors from your wallpaper (Material 3)"
+                            } else {
+                                "Requires Android 12+ — using Tesseract baseline palette"
+                            },
+                            checked = settings.dynamicColorEnabled && supportsDynamic,
+                            enabled = supportsDynamic,
+                            onCheckedChange = { scope.launch { prefs.setDynamicColorEnabled(it) } }
+                        )
+                    }
 
                     SettingsSectionHeader("Vault Rows")
                     SettingsGroupCard {
@@ -1914,27 +1952,34 @@ private fun SettingsSwitchRow(
     title: String,
     subtitle: String? = null,
     checked: Boolean,
+    enabled: Boolean = true,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val contentAlpha = if (enabled) 1f else 0.38f
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
+            .clickable(enabled = enabled) { onCheckedChange(!checked) }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
+                fontWeight = FontWeight.Medium
+            )
             subtitle?.let {
                 Text(
                     it,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha)
                 )
             }
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(checked = checked, enabled = enabled, onCheckedChange = onCheckedChange)
     }
 }
 

@@ -12,8 +12,8 @@ android {
         applicationId = "io.github.argon360.tesseract"
         minSdk = 27
         targetSdk = 36
-        versionCode = 17
-        versionName = "1.5.0"
+        versionCode = 18
+        versionName = "1.6.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -90,8 +90,6 @@ dependencies {
     implementation("androidx.autofill:autofill:1.1.0")
     implementation("androidx.credentials:credentials:1.5.0")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
-
-    implementation("dev.chrisbanes.haze:haze:1.6.10")
 
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
     implementation("com.google.zxing:core:3.5.3")

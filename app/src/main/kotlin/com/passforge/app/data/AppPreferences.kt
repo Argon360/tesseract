@@ -35,11 +35,11 @@ enum class ThemeMode {
 }
 
 enum class UiStyle(val label: String) {
-    Inkday("Inkday")
+    Inkday("Material 3")
 }
 
 enum class ThemePalette(val label: String) {
-    Inkday("Inkday")
+    Inkday("Material 3")
 }
 
 data class PassForgeSettings(
@@ -51,7 +51,8 @@ data class PassForgeSettings(
     val copyTotpOnAutofill: Boolean = true,
     val autosavePromptEnabled: Boolean = true,
     val allowScreenshots: Boolean = false,
-    val themeMode: ThemeMode = ThemeMode.Dark,
+    val themeMode: ThemeMode = ThemeMode.System,
+    val dynamicColorEnabled: Boolean = true,
     val uiStyle: UiStyle = UiStyle.Inkday,
     val themePalette: ThemePalette = ThemePalette.Inkday,
     val aliasDefaultDomain: String = "alias.local",
@@ -91,6 +92,7 @@ class AppPreferences(private val context: Context) {
         val AUTOSAVE_PROMPT = booleanPreferencesKey("autosave_prompt")
         val ALLOW_SCREENSHOTS = booleanPreferencesKey("allow_screenshots")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val UI_STYLE = stringPreferencesKey("ui_style")
         val THEME_PALETTE = stringPreferencesKey("theme_palette")
         val ALIAS_DOMAIN = stringPreferencesKey("alias_domain")
@@ -130,7 +132,8 @@ class AppPreferences(private val context: Context) {
             autosavePromptEnabled = prefs[Keys.AUTOSAVE_PROMPT] ?: true,
             allowScreenshots = prefs[Keys.ALLOW_SCREENSHOTS] ?: false,
             themeMode = prefs[Keys.THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
-                ?: ThemeMode.Dark,
+                ?: ThemeMode.System,
+            dynamicColorEnabled = prefs[Keys.DYNAMIC_COLOR] ?: true,
             uiStyle = UiStyle.Inkday,
             themePalette = ThemePalette.Inkday,
             aliasDefaultDomain = prefs[Keys.ALIAS_DOMAIN] ?: "alias.local",
@@ -428,5 +431,9 @@ class AppPreferences(private val context: Context) {
 
     suspend fun setHasLocalBackup(saved: Boolean) {
         context.dataStore.edit { it[Keys.HAS_LOCAL_BACKUP] = saved }
+    }
+
+    suspend fun setDynamicColorEnabled(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.DYNAMIC_COLOR] = enabled }
     }
 }

@@ -2,6 +2,15 @@
 
 All notable changes to Tesseract (formerly PassForge) are documented in this file.
 
+## [1.6.0] - 2027-01-01
+
+### Changed
+- **Official Android Mobile Design Language (Material Design 3):** Migrated the app from custom frosted-glass / monochrome Inkday styling to authentic **Material Design 3** following `developer.android.com/design/ui/mobile`:
+  - **Dynamic Color + HCT Baseline Palette:** Enabled Android 12+ wallpaper-adaptive `dynamicDarkColorScheme` / `dynamicLightColorScheme` by default (toggleable in **Settings → Appearance**), backed by a complete, accessible HCT-harmonized Material 3 tonal color scheme (`surfaceContainerLowest` → `surfaceContainerHighest`, `primary`/`secondary`/`tertiary`/`error` containers), M3 `Shapes`, and full M3 `Typography` scale.
+  - **Adaptive Navigation (`NavigationBar` & `NavigationRail`):** Replaced the custom floating pill dock with the native M3 `NavigationBar` (`secondaryContainer` pill indicator + filled/outlined Material icons) on compact phones, and added an adaptive **`NavigationRail`** on tablets/foldables (`width ≥ 600dp`).
+  - **Native M3 Tonal Surfaces & Controls:** Replaced custom blur cards, banners, chips, FAB, and top app bars with native M3 `Surface` tonal cards, `FloatingActionButton` (`primary` role), `FilterChip` (`secondaryContainer` selected state), M3 `TopAppBar` scrolled container tone, and smooth circular M3 progress rings for Security Health and 2FA/TOTP.
+  - **Removed `haze` Blur Dependency:** Dropped `dev.chrisbanes.haze` for cleaner rendering, better performance, and a smaller APK.
+
 ## [1.5.0] - 2027-01-01
 
 ### Changed
