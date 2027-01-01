@@ -30,12 +30,12 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -58,7 +58,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.passforge.app.data.VaultAuthState
 import com.passforge.app.ui.theme.GlassCard
-import com.passforge.app.ui.theme.ProtonViolet
 import com.passforge.app.ui.theme.glassTextFieldColors
 import com.passforge.app.ui.theme.glassTopAppBarColors
 import com.passforge.core.totp.TotpEngine
@@ -628,7 +627,7 @@ private fun VaultAndFolderPicker(
                 shape = RoundedCornerShape(16.dp),
                 colors = glassTextFieldColors(),
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = vaultExpanded) },
-                modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth()
+                modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth()
             )
             ExposedDropdownMenu(expanded = vaultExpanded, onDismissRequest = { vaultExpanded = false }) {
                 unlocked.vaults.forEach { v ->
@@ -646,7 +645,7 @@ private fun VaultAndFolderPicker(
                 shape = RoundedCornerShape(16.dp),
                 colors = glassTextFieldColors(),
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = folderExpanded) },
-                modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth()
+                modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth()
             )
             ExposedDropdownMenu(expanded = folderExpanded, onDismissRequest = { folderExpanded = false }) {
                 DropdownMenuItem(text = { Text("No Folder") }, onClick = { onSelectFolder(null); folderExpanded = false })
@@ -676,7 +675,7 @@ private fun <T : Enum<T>> EnumDropdown(
             shape = RoundedCornerShape(16.dp),
             colors = glassTextFieldColors(),
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth()
+            modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth()
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             entries.forEach { item ->
@@ -689,7 +688,7 @@ private fun <T : Enum<T>> EnumDropdown(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun CustomFieldsEditor(fields: MutableList<CustomField>) {
-    GlassCard(modifier = Modifier.fillMaxWidth(), accentColor = ProtonViolet) {
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
                 Text("Custom Fields", style = MaterialTheme.typography.titleSmall)

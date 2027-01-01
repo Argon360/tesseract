@@ -42,10 +42,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.passforge.app.data.VaultAuthState
-import com.passforge.app.ui.theme.CyanAurora
 import com.passforge.app.ui.theme.DangerRed
 import com.passforge.app.ui.theme.GlassCard
+import com.passforge.app.ui.theme.InkdayTickDial
 import com.passforge.app.ui.theme.LocalBottomDockPadding
+import com.passforge.app.ui.theme.OdometerCounter
 import com.passforge.app.ui.theme.SuccessGreen
 import com.passforge.app.ui.theme.WarningAmber
 import com.passforge.app.ui.theme.glassTopAppBarColors
@@ -69,6 +70,18 @@ fun SecurityCenterScreen(
     val compromisedItems = remember(unlocked.items, breachCounts) {
         unlocked.items.filter { !it.isTrashed && (breachCounts[it.id] ?: 0) > 0 }
     }
+    val totalLogins = remember(unlocked.items) {
+        unlocked.items.count { !it.isTrashed && it.content is ItemContent.Login }
+    }
+    val totalIssues = report.insecureCount + report.reusedGroups.size + compromisedItems.size
+    val healthScore = remember(totalLogins, totalIssues) {
+        if (totalLogins == 0) 100 else (100 - (totalIssues * 100 / (totalLogins + totalIssues))).coerceIn(0, 100)
+    }
+    val dialColor = when {
+        healthScore >= 85 -> SuccessGreen
+        healthScore >= 60 -> WarningAmber
+        else -> DangerRed
+    }
 
     val bottomDockPadding = LocalBottomDockPadding.current
 
@@ -77,7 +90,7 @@ fun SecurityCenterScreen(
         contentColor = MaterialTheme.colorScheme.onBackground,
         topBar = {
             TopAppBar(
-                title = { Text("Security Center", fontWeight = FontWeight.Bold) },
+                title = { Text("Security", fontWeight = FontWeight.SemiBold) },
                 colors = glassTopAppBarColors()
             )
         }
@@ -93,22 +106,43 @@ fun SecurityCenterScreen(
             GlassCard(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
-                accentColor = if (report.insecureCount == 0 && compromisedItems.isEmpty()) SuccessGreen else CyanAurora
+                accentColor = if (totalIssues == 0) SuccessGreen else null
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Icon(
-                            imageVector = if (report.insecureCount == 0 && compromisedItems.isEmpty()) Icons.Default.CheckCircle else Icons.Default.Shield,
-                            contentDescription = null,
-                            tint = if (report.insecureCount == 0 && compromisedItems.isEmpty()) SuccessGreen else WarningAmber
-                        )
-                        Text("Password Health Overview", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    InkdayTickDial(
+                        progress = healthScore / 100f,
+                        activeColor = dialColor,
+                        modifier = Modifier.size(156.dp)
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            OdometerCounter(
+                                value = healthScore,
+                                suffix = "%",
+                                style = MaterialTheme.typography.displaySmall,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = if (totalIssues == 0) "Healthy" else "Health Score",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
-                    Text(
-                        text = "${report.vulnerableItems.size} vulnerable • ${report.weakItems.size} weak • ${report.reusedGroups.size} reused • ${report.missing2faItems.size} no 2FA • ${report.watchtowerCount} watchtower",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        InkdayKpiMini("Weak", report.vulnerableItems.size + report.weakItems.size, if (report.insecureCount > 0) DangerRed else MaterialTheme.colorScheme.onSurface)
+                        InkdayKpiMini("Reused", report.reusedGroups.size, if (report.reusedGroups.isNotEmpty()) WarningAmber else MaterialTheme.colorScheme.onSurface)
+                        InkdayKpiMini("No 2FA", report.missing2faItems.size, MaterialTheme.colorScheme.onSurface)
+                        InkdayKpiMini("Watch", report.watchtowerCount, MaterialTheme.colorScheme.onSurface)
+                    }
+
                     Button(
                         enabled = !checkingBreaches,
                         onClick = {
@@ -118,7 +152,7 @@ fun SecurityCenterScreen(
                                 val res = onRunBreachCheck()
                                 checkingBreaches = false
                                 breachMessage = res.fold(
-                                    onSuccess = { count -> "k-Anonymity HIBP check complete: $count compromised login(s) found." },
+                                    onSuccess = { count -> "Breach check complete: $count compromised login(s) found." },
                                     onFailure = { err -> "Breach check failed: ${err.message}" }
                                 )
                             }
@@ -126,13 +160,13 @@ fun SecurityCenterScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         if (checkingBreaches) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
                         } else {
                             Icon(Icons.Default.Refresh, null, modifier = Modifier.padding(end = 8.dp))
-                            Text("Run Compromised Password Check (HIBP)")
+                            Text("Check for Breached Passwords")
                         }
                     }
-                    breachMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary) }
+                    breachMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }
 
@@ -261,5 +295,25 @@ private fun SecuritySectionCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun InkdayKpiMini(
+    label: String,
+    count: Int,
+    color: Color
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        OdometerCounter(
+            value = count,
+            style = MaterialTheme.typography.titleLarge,
+            color = color
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

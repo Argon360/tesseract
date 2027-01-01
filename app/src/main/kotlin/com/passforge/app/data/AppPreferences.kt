@@ -35,19 +35,11 @@ enum class ThemeMode {
 }
 
 enum class UiStyle(val label: String) {
-    LiquidGlass("Liquid Glass"),
-    Android18("Android 18"),
-    Minimal("Clean")
+    Inkday("Inkday")
 }
 
 enum class ThemePalette(val label: String) {
-    Tesseract("Tesseract"),
-    AuroraViolet("Aurora Violet"),
-    MaterialHue3("Material Hue 3"),
-    CobaltIce("Cobalt Ice"),
-    EmeraldJade("Emerald Jade"),
-    CrimsonEmber("Crimson Ember"),
-    MonochromeSlate("Obsidian Slate")
+    Inkday("Inkday")
 }
 
 data class PassForgeSettings(
@@ -60,8 +52,8 @@ data class PassForgeSettings(
     val autosavePromptEnabled: Boolean = true,
     val allowScreenshots: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.Dark,
-    val uiStyle: UiStyle = UiStyle.LiquidGlass,
-    val themePalette: ThemePalette = ThemePalette.Tesseract,
+    val uiStyle: UiStyle = UiStyle.Inkday,
+    val themePalette: ThemePalette = ThemePalette.Inkday,
     val aliasDefaultDomain: String = "alias.local",
     val gitRemoteUrl: String = "",
     val gitBranch: String = "main",
@@ -82,7 +74,8 @@ data class PassForgeSettings(
     val showAppIcons: Boolean = true,
     val coverRecentsBlur: Boolean = true,
     val simpleMode: Boolean = true,
-    val setupChecklistDismissed: Boolean = false
+    val setupChecklistDismissed: Boolean = false,
+    val hasLocalBackup: Boolean = false
 )
 
 class AppPreferences(private val context: Context) {
@@ -122,6 +115,7 @@ class AppPreferences(private val context: Context) {
         val COVER_RECENTS_BLUR = booleanPreferencesKey("cover_recents_blur")
         val SIMPLE_MODE = booleanPreferencesKey("simple_mode")
         val SETUP_CHECKLIST_DISMISSED = booleanPreferencesKey("setup_checklist_dismissed")
+        val HAS_LOCAL_BACKUP = booleanPreferencesKey("has_local_backup")
     }
 
     val settingsFlow: Flow<PassForgeSettings> = context.dataStore.data.map { prefs ->
@@ -137,10 +131,8 @@ class AppPreferences(private val context: Context) {
             allowScreenshots = prefs[Keys.ALLOW_SCREENSHOTS] ?: false,
             themeMode = prefs[Keys.THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() }
                 ?: ThemeMode.Dark,
-            uiStyle = prefs[Keys.UI_STYLE]?.let { runCatching { UiStyle.valueOf(it) }.getOrNull() }
-                ?: UiStyle.LiquidGlass,
-            themePalette = prefs[Keys.THEME_PALETTE]?.let { runCatching { ThemePalette.valueOf(it) }.getOrNull() }
-                ?: ThemePalette.Tesseract,
+            uiStyle = UiStyle.Inkday,
+            themePalette = ThemePalette.Inkday,
             aliasDefaultDomain = prefs[Keys.ALIAS_DOMAIN] ?: "alias.local",
             gitRemoteUrl = prefs[Keys.GIT_REMOTE_URL].orEmpty(),
             gitBranch = prefs[Keys.GIT_BRANCH]?.ifBlank { "main" } ?: "main",
@@ -163,7 +155,8 @@ class AppPreferences(private val context: Context) {
             showAppIcons = prefs[Keys.SHOW_APP_ICONS] ?: true,
             coverRecentsBlur = prefs[Keys.COVER_RECENTS_BLUR] ?: true,
             simpleMode = prefs[Keys.SIMPLE_MODE] ?: true,
-            setupChecklistDismissed = prefs[Keys.SETUP_CHECKLIST_DISMISSED] ?: false
+            setupChecklistDismissed = prefs[Keys.SETUP_CHECKLIST_DISMISSED] ?: false,
+            hasLocalBackup = prefs[Keys.HAS_LOCAL_BACKUP] ?: false
         )
     }
 
@@ -431,5 +424,9 @@ class AppPreferences(private val context: Context) {
 
     suspend fun setSetupChecklistDismissed(dismissed: Boolean) {
         context.dataStore.edit { it[Keys.SETUP_CHECKLIST_DISMISSED] = dismissed }
+    }
+
+    suspend fun setHasLocalBackup(saved: Boolean) {
+        context.dataStore.edit { it[Keys.HAS_LOCAL_BACKUP] = saved }
     }
 }

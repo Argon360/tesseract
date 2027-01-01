@@ -46,11 +46,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.passforge.app.ui.theme.CyanAurora
 import com.passforge.app.ui.theme.DangerRed
 import com.passforge.app.ui.theme.GlassCard
 import com.passforge.app.ui.theme.LocalBottomDockPadding
-import com.passforge.app.ui.theme.ProtonViolet
 import com.passforge.app.ui.theme.SuccessGreen
 import com.passforge.app.ui.theme.WarningAmber
 import com.passforge.app.ui.theme.glassChipColors
@@ -283,7 +281,7 @@ private fun UsernameAliasTab(
     var relayBusy by remember { mutableStateOf(false) }
     var relayStatus by remember { mutableStateOf<String?>(null) }
 
-    GlassCard(modifier = Modifier.fillMaxWidth(), accentColor = ProtonViolet) {
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Username Generator", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text(username, style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace)
@@ -298,7 +296,7 @@ private fun UsernameAliasTab(
         }
     }
 
-    GlassCard(modifier = Modifier.fillMaxWidth(), accentColor = CyanAurora) {
+    GlassCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Email Alias Generator", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (relayProvider != AliasRelayProvider.LocalOnly && hasRelayToken) {

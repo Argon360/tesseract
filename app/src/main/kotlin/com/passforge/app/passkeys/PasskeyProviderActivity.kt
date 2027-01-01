@@ -159,8 +159,8 @@ class PasskeyProviderActivity : FragmentActivity() {
                                     } else {
                                         runCatching {
                                             val parsed = WebAuthnCodec.parseGetRequestJson(pkOpt.requestJson)
-                                            val pkg = getReq.callingAppInfo?.packageName
-                                            val origin = runCatching { getReq.callingAppInfo?.getOrigin("") }.getOrNull()
+                                            val pkg = getReq.callingAppInfo.packageName
+                                            val origin = runCatching { getReq.callingAppInfo.getOrigin("") }.getOrNull()
                                                 ?.ifBlank { null } ?: "https://${pk.rpId}"
                                             val (updatedPk, authJson) = WebAuthnCodec.createAssertion(
                                                 record = pk,

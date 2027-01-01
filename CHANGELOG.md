@@ -2,6 +2,16 @@
 
 All notable changes to Tesseract (formerly PassForge) are documented in this file.
 
+## [1.5.0] - 2027-01-01
+
+### Changed
+- **Unified Inkday Design Language:** Replaced the 7 legacy themes and rainbow aurora backdrop with a calm, monochrome **Inkday** design system — obsidian void dark mode (`#09090B`) with stark paper-white (`#FAFAFA`) accents, crisp warm paper light mode (`#F6F6F3`), hairline borders, subtle spotlight vignette, and frosted monochrome navigation dock. Existing users upgrading from older theme preferences migrate automatically with zero crashes.
+- **Smooth Animations & Signature Inkday Controls:** Added **60-tick radial progress dial** (`InkdayTickDial`) and **rolling odometer counters** (`OdometerCounter`) on the Security Health score and KPIs, a **30-tick countdown dial** on live 2FA/TOTP codes, directional horizontal slide + fade `AnimatedContent` transitions for routes and Settings sub-pages, smooth `fade + scale` unlock/lock transition, spring-animated `Modifier.animateItem()` list reordering, and collapsible `QuickSetup` animations.
+- **Full Gesture Navigation:** Added `HorizontalPager` swipeable tabs synced 1:1 with the floating dock pill indicator (`selectedProgress`), subtle scale/alpha page depth curve, Android 13–16 **predictive back** (`enableOnBackInvokedCallback="true"`), left-edge swipe-back gesture on Detail and Editor screens, `BackHandler` returning to Vaults before exit, and **swipe actions** on vault items (swipe right to **Pin/Unpin** or **Restore** from Trash, swipe left to **Move to Trash** with **Undo** snackbar).
+
+### Fixed
+- **UI/UX & Tactile Bugs:** Restored real press `ripple()` indication on `GlassCard` and `FloatingGlassFab` (replacing dead `indication = null`), moved the `QuickSetup` card inside the scrollable `LazyColumn` so it stays usable on small screens and tracks local backup exports (`hasLocalBackup`), centered empty-state subtitles, replaced remaining hardcoded purple drawer/bottom-sheet hex tints with Inkday theme tokens, updated deprecated `MenuAnchorType` and icon imports to `ExposedDropdownMenuAnchorType` and `Icons.AutoMirrored.Filled.*`, removed redundant `callingAppInfo?.` safe calls and duplicate `lifecycleOwner` shadowing, and synced `PassForgeAllButtonsUiTest.kt` to the unified Inkday controls.
+
 ## [1.4.0] - 2027-01-01
 
 ### Added

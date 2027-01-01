@@ -72,9 +72,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.passforge.app.data.VaultAuthState
 import com.passforge.app.ui.components.QrCodeImage
-import com.passforge.app.ui.theme.CyanAurora
+import com.passforge.app.ui.theme.DangerRed
 import com.passforge.app.ui.theme.GlassCard
-import com.passforge.app.ui.theme.ProtonViolet
+import com.passforge.app.ui.theme.InkdayTickDial
 import com.passforge.app.ui.theme.categoryColor
 import com.passforge.app.ui.theme.glassTopAppBarColors
 import com.passforge.core.crypto.DomainMatcher
@@ -255,7 +255,7 @@ fun ItemDetailScreen(
                     if (c.totpUri.isNotBlank()) {
                         TotpLiveCard(label = "2FA Authenticator", uriOrSecret = c.totpUri, epochSec = nowEpochSec, onCopy = { onCopy("2FA Code", it, true) })
                     }
-                    GlassCard(modifier = Modifier.fillMaxWidth(), accentColor = CyanAurora) {
+                    GlassCard(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -418,7 +418,7 @@ fun ItemDetailScreen(
             }
 
             // Encrypted Attachments
-            GlassCard(modifier = Modifier.fillMaxWidth(), accentColor = ProtonViolet) {
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -705,7 +705,7 @@ private fun TotpLiveCard(
     onCopy: (String) -> Unit
 ) {
     val result = remember(uriOrSecret, epochSec) { TotpEngine.generateCode(uriOrSecret, epochSec) }
-    GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), accentColor = CyanAurora) {
+    GlassCard(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp)) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             result.fold(
@@ -715,20 +715,40 @@ private fun TotpLiveCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = code.code.chunked(3).joinToString(" "),
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
-                        )
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("${code.remainingSeconds}s", style = MaterialTheme.typography.labelMedium)
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = code.code.chunked(3).joinToString(" "),
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                fontFamily = FontFamily.Monospace
+                            )
+                            Text(
+                                text = "Tap copy to paste code",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            InkdayTickDial(
+                                progress = code.progress,
+                                activeColor = if (code.remainingSeconds <= 5) DangerRed else MaterialTheme.colorScheme.primary,
+                                tickCount = 30,
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Text(
+                                    text = "${code.remainingSeconds}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                             IconButton(onClick = { onCopy(code.code) }) {
                                 Icon(Icons.Default.ContentCopy, "Copy 2FA Code")
                             }
                         }
                     }
-                    LinearProgressIndicator(progress = { code.progress }, modifier = Modifier.fillMaxWidth())
                 },
                 onFailure = { err ->
                     Text("Invalid TOTP: ${err.message}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)

@@ -49,11 +49,9 @@ import androidx.fragment.app.FragmentActivity
 import com.passforge.app.data.AppLockMode
 import com.passforge.app.data.VaultAuthState
 import com.passforge.app.security.KeystoreHelper
-import com.passforge.app.ui.theme.CyanAurora
 import com.passforge.app.ui.theme.DangerRed
 import com.passforge.app.ui.theme.GlassBanner
 import com.passforge.app.ui.theme.GlassCard
-import com.passforge.app.ui.theme.ProtonViolet
 import com.passforge.app.ui.theme.SuccessGreen
 import com.passforge.app.ui.theme.WarningAmber
 import com.passforge.app.ui.theme.glassTextFieldColors
@@ -129,8 +127,7 @@ private fun SetupContent(
 
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
-        accentColor = CyanAurora
+        shape = RoundedCornerShape(24.dp)
     ) {
         Column(
             modifier = Modifier.padding(18.dp),
@@ -425,8 +422,7 @@ private fun LockedContent(
 
     GlassCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
-        accentColor = ProtonViolet
+        shape = RoundedCornerShape(24.dp)
     ) {
         Column(
             modifier = Modifier.padding(18.dp),

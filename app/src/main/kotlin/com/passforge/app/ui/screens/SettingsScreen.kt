@@ -23,9 +23,17 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AlternateEmail
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudUpload
@@ -35,7 +43,6 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Password
 import androidx.compose.material.icons.filled.Pin
@@ -94,8 +101,6 @@ import com.passforge.app.data.AppLockMode
 import com.passforge.app.data.AppPreferences
 import com.passforge.app.data.PassForgeSettings
 import com.passforge.app.data.ThemeMode
-import com.passforge.app.data.ThemePalette
-import com.passforge.app.data.UiStyle
 import com.passforge.app.data.VaultAuthState
 import com.passforge.app.data.VaultRepository
 import com.passforge.app.security.KeystoreHelper
@@ -103,12 +108,11 @@ import com.passforge.app.ui.theme.DangerRed
 import com.passforge.app.ui.theme.GlassBanner
 import com.passforge.app.ui.theme.GlassCard
 import com.passforge.app.ui.theme.GlassIconOrb
+import com.passforge.app.ui.theme.InkdayTickDial
 import com.passforge.app.ui.theme.LocalBottomDockPadding
 import com.passforge.app.ui.theme.SuccessGreen
-import com.passforge.app.ui.theme.TesseractGlyph
 import com.passforge.app.ui.theme.glassTextFieldColors
 import com.passforge.app.ui.theme.glassTopAppBarColors
-import com.passforge.app.ui.theme.palettePreviewColor
 import com.passforge.app.update.AppUpdateRelease
 import com.passforge.app.update.AppUpdater
 import com.passforge.core.alias.AliasRelayProvider
@@ -125,7 +129,7 @@ private enum class SettingsSection(val title: String) {
     Autofill("Autofill & Clipboard"),
     GitSync("Private Git Encrypted Sync"),
     ImportExport("Import & Export Backups"),
-    Appearance("Appearance & Themes"),
+    Appearance("Appearance"),
     AliasRelay("Email Alias Relay"),
     AppUpdates("App Updates");
 
@@ -225,7 +229,10 @@ fun SettingsScreen(
         transferBusy = true
         scope.launch {
             repo.exportToUri(uri, format, password)
-                .onSuccess { publishStatus(it, isTransfer = true, isError = false) }
+                .onSuccess {
+                    prefs.setHasLocalBackup(true)
+                    publishStatus(it, isTransfer = true, isError = false)
+                }
                 .onFailure { publishStatus("Export failed: ${it.message}", isTransfer = true, isError = true) }
             transferBusy = false
         }
@@ -315,7 +322,17 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            when (currentSection) {
+            AnimatedContent(
+                targetState = currentSection,
+                transitionSpec = {
+                    val forward = targetState != SettingsSection.Hub && initialState == SettingsSection.Hub
+                    (slideInHorizontally(tween(240)) { if (forward) it / 4 else -it / 4 } + fadeIn(tween(200)))
+                        .togetherWith(slideOutHorizontally(tween(200)) { if (forward) -it / 5 else it / 5 } + fadeOut(tween(150)))
+                },
+                label = "settingsSectionTransition"
+            ) { activeSection ->
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            when (activeSection) {
                 SettingsSection.Hub -> {
                     val isSimple = settings.simpleMode
                     val autofillMgr = remember { context.getSystemService(AutofillManager::class.java) }
@@ -412,8 +429,8 @@ fun SettingsScreen(
                         SettingsInsetDivider()
                         SettingsNavRow(
                             icon = Icons.Default.Palette,
-                            title = if (isSimple) "Look & Feel" else "Appearance & Themes",
-                            subtitle = "${settings.uiStyle.label} • ${settings.themePalette.label} • ${settings.themeMode.name}",
+                            title = if (isSimple) "Look & Feel" else "Appearance",
+                            subtitle = "Inkday • ${settings.themeMode.name}",
                             onClick = { sectionName = SettingsSection.Appearance.name }
                         )
                         SettingsInsetDivider()
@@ -951,7 +968,6 @@ fun SettingsScreen(
                 }
 
                 SettingsSection.Appearance -> {
-                    // Compact live preview reflecting Style + Palette + Brightness
                     SettingsSectionHeader("Preview")
                     GlassCard(modifier = Modifier.fillMaxWidth()) {
                         Row(
@@ -961,14 +977,23 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            GlassIconOrb(
-                                icon = Icons.Default.Key,
-                                accent = MaterialTheme.colorScheme.primary
-                            )
+                            InkdayTickDial(
+                                progress = 0.78f,
+                                activeColor = MaterialTheme.colorScheme.primary,
+                                tickCount = 24,
+                                modifier = Modifier.size(46.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Key,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("Sample Login", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                                 Text(
-                                    "${settings.uiStyle.label} • ${settings.themePalette.label}",
+                                    "Inkday design language",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -981,22 +1006,7 @@ fun SettingsScreen(
                         }
                     }
 
-                    SettingsSectionHeader("UI Style")
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        UiStyle.entries.forEachIndexed { index, style ->
-                            SegmentedButton(
-                                selected = settings.uiStyle == style,
-                                onClick = { scope.launch { prefs.setUiStyle(style) } },
-                                shape = SegmentedButtonDefaults.itemShape(index = index, count = UiStyle.entries.size),
-                                modifier = Modifier.testTag("ui_style_${style.name}"),
-                                icon = {}
-                            ) {
-                                Text(style.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                        }
-                    }
-
-                    SettingsSectionHeader("Brightness")
+                    SettingsSectionHeader("Appearance")
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         ThemeMode.entries.forEachIndexed { index, mode ->
                             SegmentedButton(
@@ -1011,56 +1021,12 @@ fun SettingsScreen(
                         }
                     }
 
-                    SettingsSectionHeader("Color Theme")
-                    SettingsGroupCard {
-                        ThemePalette.entries.forEachIndexed { index, palette ->
-                            if (index > 0) SettingsInsetDivider(startInset = 56.dp)
-                            val selected = settings.themePalette == palette
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .testTag("theme_palette_${palette.name}")
-                                    .clickable { scope.launch { prefs.setThemePalette(palette) } }
-                                    .padding(horizontal = 16.dp, vertical = 13.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(14.dp)
-                            ) {
-                                if (palette == ThemePalette.Tesseract) {
-                                    TesseractGlyph(modifier = Modifier.size(26.dp))
-                                } else {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(24.dp)
-                                            .clip(CircleShape)
-                                            .background(palettePreviewColor(palette))
-                                    )
-                                }
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(palette.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                                    when (palette) {
-                                        ThemePalette.Tesseract -> Text(
-                                            "Cosmic ice-blue hypercube geometry with faceted crystal glass",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        ThemePalette.MaterialHue3 -> Text(
-                                            "Adapts dynamically to your system wallpaper (Android 12+)",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                        else -> Unit
-                                    }
-                                }
-                                if (selected) {
-                                    Icon(
-                                        Icons.Default.Check,
-                                        contentDescription = "Selected",
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    Text(
+                        "Tesseract uses the unified Inkday style — high-contrast obsidian ink in Dark mode and crisp warm paper in Light mode.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
 
                     SettingsSectionHeader("Vault Rows")
                     SettingsGroupCard {
@@ -1405,7 +1371,7 @@ fun SettingsScreen(
                                     },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Icon(Icons.Default.OpenInNew, null, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.AutoMirrored.Filled.OpenInNew, null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.size(6.dp))
                                     Text("What’s New")
                                 }
@@ -1464,7 +1430,7 @@ fun SettingsScreen(
                                     },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Icon(Icons.Default.OpenInNew, null, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.AutoMirrored.Filled.OpenInNew, null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.size(6.dp))
                                     Text("Track Updates in Obtainium")
                                 }
@@ -1529,7 +1495,7 @@ fun SettingsScreen(
                                         },
                                         modifier = Modifier.weight(1f)
                                     ) {
-                                        Icon(Icons.Default.OpenInNew, null, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.AutoMirrored.Filled.OpenInNew, null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.size(6.dp))
                                         Text("Releases")
                                     }
@@ -1542,7 +1508,7 @@ fun SettingsScreen(
                                         },
                                         modifier = Modifier.weight(1f)
                                     ) {
-                                        Icon(Icons.Default.OpenInNew, null, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.AutoMirrored.Filled.OpenInNew, null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.size(6.dp))
                                         Text("Actions")
                                     }
@@ -1551,6 +1517,8 @@ fun SettingsScreen(
                         }
                     }
                 }
+            }
+            }
             }
 
             Spacer(Modifier.height(12.dp))

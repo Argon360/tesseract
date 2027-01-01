@@ -1,6 +1,11 @@
 package com.passforge.app.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AlternateEmail
 import androidx.compose.material.icons.filled.AttachFile
@@ -35,7 +41,6 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.DriveFileMove
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
@@ -45,6 +50,7 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.automirrored.filled.Sort
@@ -72,10 +78,13 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -95,6 +104,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
@@ -109,6 +119,7 @@ import com.passforge.app.ui.theme.GlassIconOrb
 import com.passforge.app.ui.theme.LocalBottomDockPadding
 import com.passforge.app.ui.theme.LocalIsDarkTheme
 import com.passforge.app.ui.theme.SuccessGreen
+import com.passforge.app.ui.theme.WarningAmber
 import com.passforge.app.ui.theme.categoryColor
 import com.passforge.app.ui.theme.glassChipColors
 import com.passforge.app.ui.theme.glassTextFieldColors
@@ -219,13 +230,17 @@ fun VaultsHomeScreen(
     onPushToRepo: () -> Unit = {},
     simpleMode: Boolean = true,
     isGitConfigured: Boolean = false,
+    hasLocalBackup: Boolean = false,
     isAutofillEnabled: Boolean = false,
     hasQuickUnlock: Boolean = false,
     showSetupChecklist: Boolean = false,
     onDismissChecklist: () -> Unit = {},
     onOpenAutofillSettings: () -> Unit = {},
     onOpenSecuritySettings: () -> Unit = {},
-    onOpenBackupSettings: () -> Unit = {}
+    onOpenBackupSettings: () -> Unit = {},
+    onSwipeTrash: (VaultItem) -> Unit = {},
+    onSwipePin: (VaultItem) -> Unit = {},
+    onSwipeRestore: (VaultItem) -> Unit = {}
 ) {
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -326,7 +341,7 @@ fun VaultsHomeScreen(
         drawerState = drawerState,
         drawerContent = {
             ModalDrawerSheet(
-                drawerContainerColor = if (isDark) Color(0xF0131024) else Color(0xF5F6F8FF),
+                drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 drawerContentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 Column(
@@ -471,7 +486,7 @@ fun VaultsHomeScreen(
                                 Icon(Icons.Default.SelectAll, contentDescription = "Select All")
                             }
                             IconButton(onClick = { showBatchMoveDialog = true }) {
-                                Icon(Icons.Default.DriveFileMove, contentDescription = "Move Selected")
+                                Icon(Icons.AutoMirrored.Filled.DriveFileMove, contentDescription = "Move Selected")
                             }
                             IconButton(onClick = {
                                 onBatchTrash(selectedIds)
@@ -578,53 +593,6 @@ fun VaultsHomeScreen(
                     }
                 }
 
-                if (showSetupChecklist && selection != VaultScopeSelection.Trash && searchQuery.isBlank()) {
-                    GlassCard(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 6.dp),
-                        accentColor = SuccessGreen
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    "Quick Setup",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                TextButton(onClick = onDismissChecklist) {
-                                    Text("Hide")
-                                }
-                            }
-                            QuickSetupStepRow(
-                                title = "Turn on Auto-fill",
-                                subtitle = if (isAutofillEnabled) "Ready — fills apps & websites" else "Tap to fill passwords automatically",
-                                done = isAutofillEnabled,
-                                onClick = onOpenAutofillSettings
-                            )
-                            QuickSetupStepRow(
-                                title = "Add fingerprint or PIN",
-                                subtitle = if (hasQuickUnlock) "Ready — quick unlock enabled" else "Unlock without typing every time",
-                                done = hasQuickUnlock,
-                                onClick = onOpenSecuritySettings
-                            )
-                            QuickSetupStepRow(
-                                title = "Save a backup copy",
-                                subtitle = "Keep a spare encrypted copy safely",
-                                done = isGitConfigured,
-                                onClick = onOpenBackupSettings
-                            )
-                        }
-                    }
-                }
-
                 val visibleCategories = remember(simpleMode, unlocked.items) {
                     if (!simpleMode) {
                         ItemCategory.entries
@@ -694,53 +662,123 @@ fun VaultsHomeScreen(
                     }
                 }
 
-                if (filteredItems.isEmpty()) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = if (selection == VaultScopeSelection.Trash) "Trash is empty" else "No passwords saved yet",
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            if (selection != VaultScopeSelection.Trash) {
-                                Text(
-                                    text = if (simpleMode) {
-                                        "Tap + below to save a password, card, note, or Wi-Fi"
-                                    } else {
-                                        "Tap + to add Logins, Aliases, Cards, Notes, Wi-Fi, SSH Keys & more"
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                val isTrashView = selection == VaultScopeSelection.Trash
+                val pinned = filteredItems.filter { it.isPinned && !isTrashView }
+                val regular = if (isTrashView) filteredItems else filteredItems.filter { !it.isPinned }
+                val quickSetupVisible = showSetupChecklist && !isTrashView && searchQuery.isBlank()
+
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (quickSetupVisible) {
+                        item(key = "quick_setup_card") {
+                            AnimatedVisibility(
+                                visible = true,
+                                enter = expandVertically() + fadeIn(),
+                                exit = shrinkVertically() + fadeOut(),
+                                modifier = Modifier.animateItem()
+                            ) {
+                                GlassCard(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 4.dp, vertical = 4.dp),
+                                    accentColor = SuccessGreen
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(
+                                                "Quick Setup",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                            TextButton(onClick = onDismissChecklist) {
+                                                Text("Hide")
+                                            }
+                                        }
+                                        QuickSetupStepRow(
+                                            title = "Turn on Auto-fill",
+                                            subtitle = if (isAutofillEnabled) "Ready — fills apps & websites" else "Tap to fill passwords automatically",
+                                            done = isAutofillEnabled,
+                                            onClick = onOpenAutofillSettings
+                                        )
+                                        QuickSetupStepRow(
+                                            title = "Add fingerprint or PIN",
+                                            subtitle = if (hasQuickUnlock) "Ready — quick unlock enabled" else "Unlock without typing every time",
+                                            done = hasQuickUnlock,
+                                            onClick = onOpenSecuritySettings
+                                        )
+                                        QuickSetupStepRow(
+                                            title = "Save a backup copy",
+                                            subtitle = if (hasLocalBackup || isGitConfigured) "Ready — backup saved" else "Keep a spare encrypted copy safely",
+                                            done = hasLocalBackup || isGitConfigured,
+                                            onClick = onOpenBackupSettings
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
-                } else {
-                    val pinned = filteredItems.filter { it.isPinned && selection != VaultScopeSelection.Trash }
-                    val regular = if (selection == VaultScopeSelection.Trash) filteredItems else filteredItems.filter { !it.isPinned }
 
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
+                    if (filteredItems.isEmpty()) {
+                        item(key = "empty_state") {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 32.dp, vertical = 64.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = if (isTrashView) "Trash is empty" else "No passwords saved yet",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    textAlign = TextAlign.Center
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                if (!isTrashView) {
+                                    Text(
+                                        text = if (simpleMode) {
+                                            "Tap + below to save a password, card, note, or Wi-Fi"
+                                        } else {
+                                            "Tap + to add Logins, Aliases, Cards, Notes, Wi-Fi, SSH Keys & more"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                            }
+                        }
+                    } else {
                         if (pinned.isNotEmpty()) {
-                            item {
+                            item(key = "header_pinned") {
                                 Text(
                                     "Pinned",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    modifier = Modifier
+                                        .animateItem()
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
                             }
                             items(pinned, key = { "pin_${it.id}" }) { item ->
-                                VaultItemRow(
+                                SwipeableVaultItemRow(
                                     item = item,
+                                    isTrashView = false,
                                     isSelected = item.id in selectedIds,
+                                    selectionActive = selectedIds.isNotEmpty(),
                                     showAppIcons = showAppIcons,
                                     authenticatorMode = authenticatorOnly,
                                     epochSec = nowEpochSec,
+                                    modifier = Modifier.animateItem(),
                                     onClick = {
                                         if (selectedIds.isNotEmpty()) {
                                             selectedIds = if (item.id in selectedIds) selectedIds - item.id else selectedIds + item.id
@@ -751,30 +789,38 @@ fun VaultsHomeScreen(
                                     onLongClick = {
                                         selectedIds = if (item.id in selectedIds) selectedIds - item.id else selectedIds + item.id
                                     },
-                                    onCopyQuickSecret = onCopyQuickSecret
+                                    onCopyQuickSecret = onCopyQuickSecret,
+                                    onSwipePin = onSwipePin,
+                                    onSwipeTrash = onSwipeTrash,
+                                    onSwipeRestore = onSwipeRestore
                                 )
                             }
-                            item { Spacer(Modifier.height(4.dp)) }
+                            item(key = "spacer_pinned") { Spacer(Modifier.height(4.dp)) }
                         }
 
                         if (regular.isNotEmpty()) {
                             if (pinned.isNotEmpty()) {
-                                item {
+                                item(key = "header_items") {
                                     Text(
                                         "Items",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                        modifier = Modifier
+                                            .animateItem()
+                                            .padding(horizontal = 8.dp, vertical = 4.dp)
                                     )
                                 }
                             }
                             items(regular, key = { it.id }) { item ->
-                                VaultItemRow(
+                                SwipeableVaultItemRow(
                                     item = item,
+                                    isTrashView = isTrashView,
                                     isSelected = item.id in selectedIds,
+                                    selectionActive = selectedIds.isNotEmpty(),
                                     showAppIcons = showAppIcons,
                                     authenticatorMode = authenticatorOnly,
                                     epochSec = nowEpochSec,
+                                    modifier = Modifier.animateItem(),
                                     onClick = {
                                         if (selectedIds.isNotEmpty()) {
                                             selectedIds = if (item.id in selectedIds) selectedIds - item.id else selectedIds + item.id
@@ -785,12 +831,15 @@ fun VaultsHomeScreen(
                                     onLongClick = {
                                         selectedIds = if (item.id in selectedIds) selectedIds - item.id else selectedIds + item.id
                                     },
-                                    onCopyQuickSecret = onCopyQuickSecret
+                                    onCopyQuickSecret = onCopyQuickSecret,
+                                    onSwipePin = onSwipePin,
+                                    onSwipeTrash = onSwipeTrash,
+                                    onSwipeRestore = onSwipeRestore
                                 )
                             }
                         }
-                        item { Spacer(Modifier.height(bottomDockPadding + 92.dp)) }
                     }
+                    item(key = "bottom_pad") { Spacer(Modifier.height(bottomDockPadding + 92.dp)) }
                 }
             }
         }
@@ -800,7 +849,7 @@ fun VaultsHomeScreen(
         var showAdvancedTypes by remember { mutableStateOf(!simpleMode) }
         ModalBottomSheet(
             onDismissRequest = { showCreateItemSheet = false },
-            containerColor = if (isDark) Color(0xF0151228) else Color(0xF5F7F9FF),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.onSurface
         ) {
             Column(
@@ -1257,3 +1306,106 @@ private fun QuickSetupStepRow(
         }
     }
 }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeableVaultItemRow(
+    item: VaultItem,
+    isTrashView: Boolean,
+    isSelected: Boolean,
+    selectionActive: Boolean,
+    showAppIcons: Boolean,
+    authenticatorMode: Boolean,
+    epochSec: Long,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onCopyQuickSecret: (String, String) -> Unit,
+    onSwipePin: (VaultItem) -> Unit,
+    onSwipeTrash: (VaultItem) -> Unit,
+    onSwipeRestore: (VaultItem) -> Unit
+) {
+    val scope = rememberCoroutineScope()
+    val dismissState = rememberSwipeToDismissBoxState()
+
+    SwipeToDismissBox(
+        state = dismissState,
+        modifier = modifier,
+        enableDismissFromStartToEnd = !selectionActive,
+        enableDismissFromEndToStart = !selectionActive && !isTrashView,
+        onDismiss = { direction ->
+            when (direction) {
+                SwipeToDismissBoxValue.StartToEnd -> {
+                    if (isTrashView) {
+                        onSwipeRestore(item)
+                    } else {
+                        onSwipePin(item)
+                        scope.launch { dismissState.reset() }
+                    }
+                }
+                SwipeToDismissBoxValue.EndToStart -> {
+                    if (!isTrashView) {
+                        onSwipeTrash(item)
+                    }
+                }
+                SwipeToDismissBoxValue.Settled -> Unit
+            }
+        },
+        backgroundContent = {
+            val direction = dismissState.dismissDirection
+            val bgColor = when (direction) {
+                SwipeToDismissBoxValue.StartToEnd -> if (isTrashView) {
+                    SuccessGreen.copy(alpha = 0.22f)
+                } else {
+                    WarningAmber.copy(alpha = 0.22f)
+                }
+                SwipeToDismissBoxValue.EndToStart -> DangerRed.copy(alpha = 0.22f)
+                SwipeToDismissBoxValue.Settled -> Color.Transparent
+            }
+            val iconTint = when (direction) {
+                SwipeToDismissBoxValue.StartToEnd -> if (isTrashView) SuccessGreen else WarningAmber
+                SwipeToDismissBoxValue.EndToStart -> DangerRed
+                SwipeToDismissBoxValue.Settled -> Color.Transparent
+            }
+            val icon = when (direction) {
+                SwipeToDismissBoxValue.StartToEnd -> if (isTrashView) Icons.Default.Restore else Icons.Default.PushPin
+                SwipeToDismissBoxValue.EndToStart -> Icons.Default.Delete
+                SwipeToDismissBoxValue.Settled -> null
+            }
+            val alignment = when (direction) {
+                SwipeToDismissBoxValue.StartToEnd -> Alignment.CenterStart
+                SwipeToDismissBoxValue.EndToStart -> Alignment.CenterEnd
+                SwipeToDismissBoxValue.Settled -> Alignment.Center
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(bgColor)
+                    .padding(horizontal = 22.dp),
+                contentAlignment = alignment
+            ) {
+                if (icon != null) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+        }
+    ) {
+        VaultItemRow(
+            item = item,
+            isSelected = isSelected,
+            showAppIcons = showAppIcons,
+            authenticatorMode = authenticatorMode,
+            epochSec = epochSec,
+            onClick = onClick,
+            onLongClick = onLongClick,
+            onCopyQuickSecret = onCopyQuickSecret
+        )
+    }
+}
+

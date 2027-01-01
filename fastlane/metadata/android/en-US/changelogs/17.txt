@@ -1,0 +1,6 @@
+• Unified monochrome Inkday design language (dark obsidian & crisp warm paper light modes)
+• Smooth 60-tick radial Security Health dial, 30-tick 2FA countdown dial, and rolling odometer counters
+• Full gesture navigation: swipeable tab pager synced 1:1 with the dock pill, predictive back, and left-edge swipe-back
+• Swipe vault items right to Pin/Unpin (or Restore in Trash) and left to Trash with Undo
+• Directional slide & fade transitions across screens and Settings sub-pages
+• UI/UX fixes: tactile ripple feedback, scrollable Quick Setup tracking local backups, centered empty states, and Material 3 cleanup

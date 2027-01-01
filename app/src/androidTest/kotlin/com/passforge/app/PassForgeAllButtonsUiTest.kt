@@ -304,28 +304,17 @@ class PassForgeAllButtonsUiTest {
         }
         composeRule.onNodeWithContentDescription("Back").performClick()
 
-        // 4f. Appearance & Themes sub-page: cycle all UI Styles, Palettes (including Material Hue 3), and Brightness
-        composeRule.onNodeWithText("Appearance & Themes").performClick()
+        // 4f. Look & Feel sub-page: cycle Light / Dark / System brightness modes
+        composeRule.onNodeWithText("Look & Feel").performClick()
         listOf(
-            "ui_style_Android18",
-            "ui_style_Minimal",
-            "ui_style_LiquidGlass",
-            "theme_palette_Tesseract",
-            "theme_palette_MaterialHue3",
-            "theme_palette_CobaltIce",
-            "theme_palette_EmeraldJade",
-            "theme_palette_CrimsonEmber",
-            "theme_palette_MonochromeSlate",
-            "theme_palette_AuroraViolet",
             "theme_mode_Light",
-            "theme_mode_Dark"
+            "theme_mode_Dark",
+            "theme_mode_System"
         ).forEach { tag ->
             composeRule.onNodeWithTag(tag).performScrollTo().performClick()
         }
         saveShot("screen_settings_appearance")
 
-        composeRule.onNodeWithTag("ui_style_Android18").performScrollTo().performClick()
-        composeRule.onNodeWithTag("theme_palette_MaterialHue3").performScrollTo().performClick()
         composeRule.onNodeWithText("Show Installed App Icons").performScrollTo().performClick()
         composeRule.onNodeWithText("Show Installed App Icons").performClick()
 
@@ -337,20 +326,18 @@ class PassForgeAllButtonsUiTest {
         }
         composeRule.onNodeWithText("ButtonCsvSite").assertIsDisplayed()
         composeRule.onNodeWithText("PastedButtonSite").assertIsDisplayed()
-        saveShot("screen_vaults_android18_hue3")
+        saveShot("screen_vaults_inkday_dark")
 
-        // Switch to Light Liquid Glass for screenshot then restore Dark Liquid Glass AuroraViolet
+        // Switch to Light Inkday for screenshot then restore Dark Inkday
         composeRule.onNodeWithText("Settings").performClick()
-        composeRule.onNodeWithText("Appearance & Themes").performClick()
-        composeRule.onNodeWithTag("ui_style_LiquidGlass").performScrollTo().performClick()
-        composeRule.onNodeWithTag("theme_palette_AuroraViolet").performScrollTo().performClick()
+        composeRule.onNodeWithText("Look & Feel").performClick()
         composeRule.onNodeWithTag("theme_mode_Light").performScrollTo().performClick()
         composeRule.onNodeWithText("Vaults").performClick()
         composeRule.waitForIdle()
-        saveShot("screen_vaults_glass_light")
+        saveShot("screen_vaults_inkday_light")
 
         composeRule.onNodeWithText("Settings").performClick()
-        composeRule.onNodeWithText("Appearance & Themes").performClick()
+        composeRule.onNodeWithText("Look & Feel").performClick()
         composeRule.onNodeWithTag("theme_mode_Dark").performScrollTo().performClick()
         runBlocking { pfApp.preferences.setAllowScreenshots(false) }
     }
