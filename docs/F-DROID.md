@@ -7,7 +7,9 @@ Tesseract (`io.github.argon360.tesseract`) is packaged to meet F-Droid and IzzyO
 - **FLOSS Dependencies:** Zero Google Play Services, Firebase, ad SDKs, or analytics trackers
 - **Self-Update Permission Removed:** `REQUEST_INSTALL_PACKAGES` was removed in `v1.1.0`; updates use GitHub Releases or Obtainium
 - **`dependenciesInfo` Disabled:** `includeInApk = false` and `includeInBundle = false` in `app/build.gradle.kts`
-- **Fastlane Store Metadata:** Located at `fastlane/metadata/android/en-US/` (trademark-neutral description and `changelogs/13.txt`)
+- **Gradle Wrapper Verified:** `distributionSha256Sum` pinned in `gradle/wrapper/gradle-wrapper.properties`
+- **APK Size:** `~7.28 MB` (`v1.2.0` measured; well under IzzyOnDroid's `30 MB` limit)
+- **Fastlane Store Metadata:** Located at `fastlane/metadata/android/en-US/` (`title.txt`, `short_description.txt`, `full_description.txt`, `images/icon.png` 512×512, and `changelogs/`)
 
 ## Draft `fdroiddata` Recipe (`metadata/io.github.argon360.tesseract.yml`)
 
@@ -26,9 +28,9 @@ RepoType: git
 Repo: https://github.com/Argon360/tesseract.git
 
 Builds:
-  - versionName: 1.2.0
-    versionCode: 13
-    commit: v1.2.0
+  - versionName: 1.2.1
+    versionCode: 14
+    commit: v1.2.1
     subdir: app
     gradle:
       - yes
@@ -36,13 +38,15 @@ Builds:
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
 UpdateCheckData: ^v(.+)$
-CurrentVersion: 1.2.0
-CurrentVersionCode: 13
+CurrentVersion: 1.2.1
+CurrentVersionCode: 14
 ```
 
 ## Notes Before Submitting
 
-1. **GitHub Actions vs. F-Droid signing:** By default, F-Droid signs APKs with F-Droid's own key. To keep upgrades seamless with GitHub Releases / Obtainium, consider enabling F-Droid **Reproducible Builds** (`Binaries:` + `AllowedAPKSigningKeys:`) or submitting to **IzzyOnDroid** first (which distributes your exact GitHub-signed release APKs).
-2. **Screenshots:** Adding phone screenshots under `fastlane/metadata/android/en-US/images/phoneScreenshots/` (`1.png`, `2.png`, etc.) will populate the F-Droid / IzzyOnDroid store page.
-3. **Optional online services:** Tesseract works fully offline; optional user-initiated integrations (private Git sync, Have I Been Pwned k-anonymity check, SimpleLogin / addy.io / Cloudflare alias relays, and GitHub Release checks) may be noted by F-Droid reviewers.
-4. **Migrating from old `com.passforge.app` builds:** Because `io.github.argon360.tesseract` is a new Android application ID, export an encrypted backup (or sync to your private Git repo) before installing `v1.2.0`, then import or restore inside Tesseract.
+1. **Main F-Droid submission:** Fork [`gitlab.com/fdroid/fdroiddata`](https://gitlab.com/fdroid/fdroiddata), add `metadata/io.github.argon360.tesseract.yml` (above), and open a Merge Request.
+2. **IzzyOnDroid submission:** Inclusion requests moved from GitLab to Codeberg (see [IzzyOnDroid Inclusion Policy](https://izzyondroid.org/docs/general/AppInclusionPolicy/)). IzzyOnDroid distributes your exact GitHub-signed release APKs directly.
+3. **Screenshots (recommended):** Drop real phone screenshots into `fastlane/metadata/android/en-US/images/phoneScreenshots/` (`1.png`, `2.png`, etc.) to populate the store listing.
+4. **GitHub Actions vs. F-Droid signing:** By default, F-Droid signs APKs with F-Droid's own key. To keep upgrades seamless with GitHub Releases / Obtainium, enable F-Droid **Reproducible Builds** (`Binaries:` + `AllowedAPKSigningKeys:`) or publish on IzzyOnDroid first.
+5. **Optional online services:** Tesseract works fully offline; optional user-initiated integrations (private Git sync, Have I Been Pwned k-anonymity check, SimpleLogin / addy.io / Cloudflare alias relays, and GitHub Release checks) may be noted by F-Droid reviewers.
+6. **Migrating from old `com.passforge.app` builds:** Because `io.github.argon360.tesseract` is a new Android application ID, export an encrypted backup (or sync to your private Git repo) before installing `v1.2.x`, then import or restore inside Tesseract.

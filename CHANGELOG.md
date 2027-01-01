@@ -2,6 +2,12 @@
 
 All notable changes to Tesseract (formerly PassForge) are documented in this file.
 
+## [1.2.1] - 2027-01-01
+
+### Added
+- **Gradle Wrapper Checksum:** Pinned official `distributionSha256Sum` for Gradle `9.6.0` in `gradle/wrapper/gradle-wrapper.properties` to satisfy F-Droid's automated wrapper security check.
+- **Fastlane Store Icon:** Added a 512×512 PNG Tesseract icon at `fastlane/metadata/android/en-US/images/icon.png` and `changelogs/14.txt`.
+
 ## [1.2.0] - 2027-01-01
 
 ### Added
