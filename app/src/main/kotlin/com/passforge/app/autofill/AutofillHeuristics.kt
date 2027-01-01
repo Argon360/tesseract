@@ -453,7 +453,7 @@ internal object FieldKeywordDictionary {
         rule(
             type = AutofillFieldType.Email,
             allowed = EMAIL_KEYWORDS,
-            denied = DENIED_SEARCH_KEYWORDS
+            denied = DENIED_USERNAME_KEYWORDS + DENIED_SEARCH_KEYWORDS
         ),
         rule(
             type = AutofillFieldType.FirstName,
@@ -768,6 +768,24 @@ internal class NodeExtractionEngine<ID>(
         for ((_, byProximity) in contextNodes.toSortedMap()) {
             for ((proximity, nodes) in byProximity.toSortedMap(proximityComparator)) {
                 for (candidate in nodes) {
+                    val candidateHtmlType = candidate.htmlAttributes.firstOrNull { it.first == "type" }?.second
+                    val candidateRawHints = candidate.autofillHints + candidate.hintKeywords +
+                        candidate.htmlAttributes.map { it.second }
+                    if (FieldKeywordDictionary.isSearchLike(candidateHtmlType, candidateRawHints) ||
+                        candidateRawHints.any { raw ->
+                            val low = raw.lowercase()
+                            low.contains("composer") || low.contains("message")
+                        }
+                    ) {
+                        continue
+                    }
+                    // Do not borrow context from multiline/autocorrect free-text inputs (e.g. bios, notes, composers).
+                    if (candidate.isSupportedInput() &&
+                        (InputTypeInspector.isMultiline(candidate.inputType) ||
+                            InputTypeInspector.hasAutoCorrect(candidate.inputType))
+                    ) {
+                        continue
+                    }
                     val hintType = detectByAutofillHints(candidate.autofillHints)
                     if (hintType != AutofillFieldType.Unknown && hintType != AutofillFieldType.SubmitButton) {
                         return hintType to (proximity < 0)
