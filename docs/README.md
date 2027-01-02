@@ -1,6 +1,6 @@
 # Tesseract Documentation & Reports
 
-This directory contains the architecture documentation, user manual, version log, bug audit log, and test verification reports for Tesseract Android (`v1.6.0`).
+This directory contains the architecture documentation, user manual, version log, bug audit log, and test verification reports for Tesseract Android (`v1.5.0`).
 
 ## Contents
 
@@ -8,7 +8,7 @@ This directory contains the architecture documentation, user manual, version log
 | --- | --- |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Cryptographic key hierarchy, domain-separated AAD tags, SQLite schema, private Git sync layout, Autofill/Passkey design, and Gradle module layout |
 | [USER_MANUAL.md](USER_MANUAL.md) | End-to-end usage guide covering setup, all 8 item categories, 2FA QR scanner, Autofill & Chrome setup, Passkeys, Watchtower, Theme Studio, backups, Git sync, and the companion CLI |
-| [VERSION_LOG.md](VERSION_LOG.md) | Release-by-release version log from `v1.0.0` through `v1.6.0` (synced with root [CHANGELOG.md](../CHANGELOG.md)) |
+| [VERSION_LOG.md](VERSION_LOG.md) | Release-by-release version log from `v1.0.0` through `v1.5.0` (synced with root [CHANGELOG.md](../CHANGELOG.md)) |
 | [F-DROID.md](F-DROID.md) | F-Droid & IzzyOnDroid packaging checklist, Fastlane metadata overview, and ready-to-submit `fdroiddata` recipe |
 | [BUG_AUDIT_REPORT.md](BUG_AUDIT_REPORT.md) | Detailed defect and hardening log covering issues identified and fixed across `v1.0.0`–`v1.0.10` |
 | [TEST_AND_LINT_REPORT.md](TEST_AND_LINT_REPORT.md) | Unit tests, Android Lint analysis, release APK signing verification, and device instrumentation status |
