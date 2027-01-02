@@ -1,0 +1,5 @@
+• Official Inkday-only release (dark obsidian & crisp warm paper light modes)
+• Frosted monochrome floating dock synced 1:1 with swipeable tab pager
+• 60-tick radial Security Health dial, 30-tick 2FA countdown dial, and rolling odometer counters
+• Predictive back, left-edge swipe-back, and swipe to Pin/Restore/Trash with Undo
+• Directional slide & fade transitions and all UI/UX fixes preserved

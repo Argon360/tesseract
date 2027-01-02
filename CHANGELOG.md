@@ -2,6 +2,12 @@
 
 All notable changes to Tesseract (formerly PassForge) are documented in this file.
 
+## [1.6.0] - 2027-01-02
+
+### Changed
+- **Inkday Design Language Only:** Released the unified monochrome **Inkday** design language as `v1.6.0` — obsidian void dark mode (`#09090B`) with crisp paper-white (`#FAFAFA`) accents, warm paper light mode (`#F6F6F3`), hairline borders, subtle spotlight vignette, frosted monochrome floating dock with 1:1 pager indicator tracking, 60-tick radial Security Health dial, 30-tick live 2FA countdown dial, and rolling odometer counters.
+- **Preserved Full Animations, Gestures & UX Fixes:** Retains `HorizontalPager` swipeable tabs, directional slide + fade `AnimatedContent` transitions, predictive back, left-edge swipe-back, swipe-to-pin/trash/restore with Undo, tactile `ripple()` feedback, scrollable Quick Setup tracking local backups, and all Material 3 / AutoMirrored cleanups.
+
 ## [1.5.0] - 2027-01-01
 
 ### Changed
