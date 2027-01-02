@@ -8,7 +8,7 @@ Tesseract (`io.github.argon360.tesseract`) is packaged to meet F-Droid and IzzyO
 - **Self-Update Permission Removed:** `REQUEST_INSTALL_PACKAGES` was removed in `v1.1.0`; updates use GitHub Releases or Obtainium
 - **`dependenciesInfo` Disabled:** `includeInApk = false` and `includeInBundle = false` in `app/build.gradle.kts`
 - **Gradle Wrapper Verified:** `distributionSha256Sum` pinned in `gradle/wrapper/gradle-wrapper.properties`
-- **APK Size:** `~7.35 MB` (`v1.5.0` measured; well under IzzyOnDroid's `30 MB` limit)
+- **APK Size:** `~7.33 MB` (`v1.4.0` measured; well under IzzyOnDroid's `30 MB` limit)
 - **Fastlane Store Metadata:** Located at `fastlane/metadata/android/en-US/` (`title.txt`, `short_description.txt`, `full_description.txt`, `images/icon.png` 512×512, and `changelogs/`)
 
 ## Draft `fdroiddata` Recipe (`metadata/io.github.argon360.tesseract.yml`)

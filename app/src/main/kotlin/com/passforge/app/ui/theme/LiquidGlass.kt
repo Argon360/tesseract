@@ -2,7 +2,9 @@ package com.passforge.app.ui.theme
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -11,10 +13,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -22,31 +24,27 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarDefaults
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SelectableChipColors
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TopAppBarColors
@@ -60,35 +58,44 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.passforge.app.data.UiStyle
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
+import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
+val LocalGlassBackdropHaze = compositionLocalOf<HazeState?> { null }
+val LocalGlassContentHaze = compositionLocalOf<HazeState?> { null }
 val LocalBottomDockPadding = compositionLocalOf { 0.dp }
 
 data class GlassNavDestination(
     val label: String,
-    val icon: ImageVector,
-    val selectedIcon: ImageVector = icon
+    val icon: ImageVector
 )
 
 /**
- * Root Material Design 3 surface container providing clean tonal hierarchy and
- * bottom navigation clearance without blur overhead.
+ * Root Inkday canvas + Haze frosting orchestration for dock and glass surfaces.
  */
 @Composable
 fun LiquidGlassRoot(
@@ -97,19 +104,33 @@ fun LiquidGlassRoot(
     overlay: (@Composable BoxScope.() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
+    val backdropHaze = rememberHazeState()
+    val contentHaze = rememberHazeState()
+    val isDark = LocalIsDarkTheme.current
+    val uiStyle = LocalUiStyle.current
+
     CompositionLocalProvider(
+        LocalGlassBackdropHaze provides backdropHaze,
+        LocalGlassContentHaze provides contentHaze,
         LocalBottomDockPadding provides bottomDockPadding,
         LocalContentColor provides MaterialTheme.colorScheme.onBackground
     ) {
-        Surface(
-            color = MaterialTheme.colorScheme.background,
-            contentColor = MaterialTheme.colorScheme.onBackground,
-            modifier = modifier.fillMaxSize()
-        ) {
-            Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .hazeSource(state = contentHaze)
+            ) {
+                PassForgeBackdrop(
+                    isDark = isDark,
+                    uiStyle = uiStyle,
+                    modifier = Modifier
+                        .matchParentSize()
+                        .hazeSource(state = backdropHaze)
+                )
                 content()
-                overlay?.invoke(this)
             }
+            overlay?.invoke(this)
         }
     }
 }
@@ -191,10 +212,10 @@ private fun DrawScope.drawTesseractHypercube(
     for ((a, b) in sortedEdges) {
         val depth = (depths[a] + depths[b]) * 0.5f
         drawLine(
-            color = edgeColor.copy(alpha = (0.30f + 0.70f * depth) * alphaScale),
+            color = edgeColor.copy(alpha = (0.28f + 0.72f * depth) * alphaScale),
             start = projected[a],
             end = projected[b],
-            strokeWidth = strokeWidthPx * (0.75f + 0.5f * depth),
+            strokeWidth = strokeWidthPx * (0.72f + 0.52f * depth),
             cap = StrokeCap.Round
         )
     }
@@ -202,45 +223,61 @@ private fun DrawScope.drawTesseractHypercube(
         val d = depths[i]
         drawCircle(
             color = edgeColor.copy(alpha = (0.35f + 0.65f * d) * alphaScale),
-            radius = strokeWidthPx * (1.0f + 0.85f * d),
+            radius = strokeWidthPx * (1.0f + 0.9f * d),
             center = projected[i]
         )
     }
 }
 
 /**
- * Tesseract geometric emblem rendered with the active Material 3 primary accent.
+ * Clean monochrome Tesseract hypercube emblem styled for Inkday.
  */
 @Composable
 fun TesseractGlyph(
     modifier: Modifier = Modifier,
     isDark: Boolean = LocalIsDarkTheme.current
 ) {
-    val accent = MaterialTheme.colorScheme.primary
+    val ink = if (isDark) InkdayPaper else InkdayInk
     Canvas(modifier = modifier) {
         drawTesseractHypercube(
             center = Offset(size.width / 2f, size.height / 2f),
             radius = size.minDimension * 0.44f,
             angleXW = 0.52f,
             angleZW = 0.34f,
-            edgeColor = accent,
-            alphaScale = if (isDark) 0.95f else 0.92f,
+            edgeColor = ink,
+            alphaScale = 0.92f,
             strokeWidthPx = (size.minDimension * 0.044f).coerceAtLeast(1.1f)
         )
     }
 }
 
+/**
+ * Calm Inkday matte backdrop with a subtle monochrome spotlight vignette.
+ */
 @Composable
 fun PassForgeBackdrop(
     isDark: Boolean,
     uiStyle: UiStyle,
     modifier: Modifier = Modifier
 ) {
-    Box(modifier = modifier.background(MaterialTheme.colorScheme.background))
+    val baseBg = MaterialTheme.colorScheme.background
+    val spot = if (isDark) Color.White.copy(alpha = 0.045f) else Color.Black.copy(alpha = 0.025f)
+    Canvas(modifier = modifier.background(baseBg)) {
+        val topCenter = Offset(size.width * 0.5f, size.height * 0.08f)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(spot, Color.Transparent),
+                center = topCenter,
+                radius = size.width * 0.95f
+            ),
+            radius = size.width * 0.95f,
+            center = topCenter
+        )
+    }
 }
 
 /**
- * Material 3 circular progress ring using tonal track and spring-animated sweep.
+ * Signature Inkday 60-tick radial progress dial with animated spring sweep.
  */
 @Composable
 fun InkdayTickDial(
@@ -256,35 +293,28 @@ fun InkdayTickDial(
             dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessLow
         ),
-        label = "m3RingProgress"
+        label = "inkdayDialProgress"
     )
-    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val inactiveColor = MaterialTheme.colorScheme.outlineVariant
 
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val strokePx = (size.minDimension * 0.068f).coerceIn(3.5.dp.toPx(), 10.dp.toPx())
-            val inset = strokePx / 2f
-            val arcSize = Size(size.width - strokePx, size.height - strokePx)
-            val topLeft = Offset(inset, inset)
-
-            drawArc(
-                color = trackColor,
-                startAngle = -90f,
-                sweepAngle = 360f,
-                useCenter = false,
-                topLeft = topLeft,
-                size = arcSize,
-                style = Stroke(width = strokePx, cap = StrokeCap.Round)
-            )
-            if (animatedProgress > 0.002f) {
-                drawArc(
-                    color = activeColor,
-                    startAngle = -90f,
-                    sweepAngle = animatedProgress * 360f,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokePx, cap = StrokeCap.Round)
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val outerR = size.minDimension / 2f
+            val activeTicks = (animatedProgress * tickCount).toInt()
+            for (i in 0 until tickCount) {
+                val angle = (i.toFloat() / tickCount * 2f * PI - PI / 2.0).toFloat()
+                val isMajor = i % 5 == 0
+                val innerR = outerR - if (isMajor) 13.dp.toPx() else 8.dp.toPx()
+                val start = Offset(center.x + cos(angle) * innerR, center.y + sin(angle) * innerR)
+                val end = Offset(center.x + cos(angle) * outerR, center.y + sin(angle) * outerR)
+                val isLit = i < activeTicks
+                drawLine(
+                    color = if (isLit) activeColor else inactiveColor,
+                    start = start,
+                    end = end,
+                    strokeWidth = if (isMajor) 2.2.dp.toPx() else 1.4.dp.toPx(),
+                    cap = StrokeCap.Round
                 )
             }
         }
@@ -293,7 +323,7 @@ fun InkdayTickDial(
 }
 
 /**
- * Smooth vertical digit transition for metrics and KPI counters.
+ * Rolling odometer numeric transition for Inkday KPIs and health metrics.
  */
 @Composable
 fun OdometerCounter(
@@ -306,8 +336,8 @@ fun OdometerCounter(
         targetState = value,
         transitionSpec = {
             val goingUp = targetState >= initialState
-            (slideInVertically(tween(240)) { if (goingUp) it / 2 else -it / 2 } + fadeIn(tween(200)))
-                .togetherWith(slideOutVertically(tween(200)) { if (goingUp) -it / 2 else it / 2 } + fadeOut(tween(150)))
+            (slideInVertically(tween(260)) { if (goingUp) it / 2 else -it / 2 } + fadeIn(tween(220)))
+                .togetherWith(slideOutVertically(tween(220)) { if (goingUp) -it / 2 else it / 2 } + fadeOut(tween(160)))
                 .using(SizeTransform(clip = false))
         },
         label = "odometerCounter"
@@ -316,15 +346,12 @@ fun OdometerCounter(
             text = "$target$suffix",
             style = style,
             color = color,
-            fontWeight = FontWeight.Medium,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1
         )
     }
 }
 
-/**
- * Native Material 3 tonal card using surfaceContainerLow elevation instead of fake glass.
- */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun GlassCard(
@@ -336,68 +363,87 @@ fun GlassCard(
     onLongClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val isDark = LocalIsDarkTheme.current
     val interactionSource = remember { MutableInteractionSource() }
-    val resolvedShape = shape ?: RoundedCornerShape(16.dp)
+    val resolvedShape = shape ?: RoundedCornerShape(20.dp)
+    val surfaceColor = MaterialTheme.colorScheme.surfaceContainerLow
+    val elevatedSurface = MaterialTheme.colorScheme.surfaceContainer
+    val outlineVar = MaterialTheme.colorScheme.outlineVariant
+
     val isPressed by interactionSource.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
-        targetValue = if ((onClick != null || onLongClick != null) && isPressed) 0.988f else 1f,
+        targetValue = if ((onClick != null || onLongClick != null) && isPressed) 0.982f else 1f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
+            dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMedium
         ),
-        label = "m3CardScale"
+        label = "glassCardScale"
     )
 
-    val containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-    val border = if (accentColor != null) {
-        BorderStroke(1.dp, accentColor.copy(alpha = 0.40f))
+    val borderColor = if (accentColor != null) {
+        accentColor.copy(alpha = if (isDark) 0.42f else 0.36f)
     } else {
-        BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+        outlineVar
     }
-    val rippleIndication = ripple(bounded = true)
+    val fillBrush = remember(isDark, accentColor, surfaceColor, elevatedSurface) {
+        val topTint = if (accentColor != null) {
+            accentColor.copy(alpha = if (isDark) 0.08f else 0.04f)
+        } else {
+            elevatedSurface
+        }
+        Brush.verticalGradient(listOf(topTint, surfaceColor))
+    }
+    val rippleIndication = ripple(
+        bounded = true,
+        color = if (isDark) Color.White else Color.Black
+    )
 
-    Surface(
-        shape = resolvedShape,
-        color = containerColor,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        border = border,
-        modifier = modifier
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
+    val baseMod = modifier
+        .graphicsLayer {
+            scaleX = pressScale
+            scaleY = pressScale
+        }
+        .shadow(
+            elevation = if (isDark) 2.dp else 1.dp,
+            shape = resolvedShape,
+            ambientColor = Color.Black.copy(alpha = if (isDark) 0.30f else 0.08f),
+            spotColor = Color.Black.copy(alpha = if (isDark) 0.30f else 0.08f)
+        )
+        .clip(resolvedShape)
+        .background(elevatedSurface, resolvedShape)
+        .background(fillBrush, resolvedShape)
+        .border(width = 0.85.dp, color = borderColor, shape = resolvedShape)
+        .then(
+            when {
+                onLongClick != null -> Modifier.combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = rippleIndication,
+                    onClick = { onClick?.invoke() },
+                    onLongClick = onLongClick
+                )
+                onClick != null -> Modifier.clickable(
+                    interactionSource = interactionSource,
+                    indication = rippleIndication,
+                    onClick = onClick
+                )
+                else -> Modifier
             }
-            .clip(resolvedShape)
-            .then(
-                when {
-                    onLongClick != null -> Modifier.combinedClickable(
-                        interactionSource = interactionSource,
-                        indication = rippleIndication,
-                        onClick = { onClick?.invoke() },
-                        onLongClick = onLongClick
-                    )
-                    onClick != null -> Modifier.clickable(
-                        interactionSource = interactionSource,
-                        indication = rippleIndication,
-                        onClick = onClick
-                    )
-                    else -> Modifier
-                }
-            )
-    ) {
-        Column(content = content)
+        )
+
+    Box(modifier = baseMod) {
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            Column(content = content)
+        }
     }
 }
 
-/**
- * Material 3 tonal icon badge.
- */
 @Composable
 fun GlassIconOrb(
     icon: ImageVector,
     accent: Color,
     modifier: Modifier = Modifier,
     size: Dp = 44.dp,
-    iconSize: Dp = 22.dp,
+    iconSize: Dp = 20.dp,
     shape: Shape = RoundedCornerShape(14.dp)
 ) {
     val isDark = LocalIsDarkTheme.current
@@ -405,20 +451,21 @@ fun GlassIconOrb(
         modifier = modifier
             .size(size)
             .clip(shape)
-            .background(accent.copy(alpha = if (isDark) 0.22f else 0.12f)),
+            .background(accent.copy(alpha = if (isDark) 0.16f else 0.12f))
+            .border(0.85.dp, accent.copy(alpha = if (isDark) 0.28f else 0.22f), shape),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (isDark) Color.White.copy(alpha = 0.92f) else accent,
+            tint = if (isDark) accent else accent.copy(alpha = 0.92f),
             modifier = Modifier.size(iconSize)
         )
     }
 }
 
 /**
- * Standard Android Material 3 bottom NavigationBar with active secondaryContainer pill indicator.
+ * Minimal frosted glass Inkday tab dock with real-time pager drag tracking.
  */
 @Composable
 fun FloatingGlassDock(
@@ -428,90 +475,126 @@ fun FloatingGlassDock(
     modifier: Modifier = Modifier,
     selectedProgress: Float? = null
 ) {
-    NavigationBar(
-        modifier = modifier.fillMaxWidth(),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        windowInsets = NavigationBarDefaults.windowInsets
+    val isDark = LocalIsDarkTheme.current
+    val contentHaze = LocalGlassContentHaze.current
+    val primary = MaterialTheme.colorScheme.primary
+    val onPrimary = MaterialTheme.colorScheme.onPrimary
+    val outlineVar = MaterialTheme.colorScheme.outlineVariant
+    val pillShape = RoundedCornerShape(28.dp)
+    val indicatorShape = RoundedCornerShape(22.dp)
+
+    val dockSurface = if (isDark) {
+        Color(0xD9141417)
+    } else {
+        Color(0xE8FFFFFF)
+    }
+    val dockGlassStyle = remember(isDark, dockSurface) {
+        HazeStyle(
+            backgroundColor = if (isDark) Color(0xFF0E0E10) else Color(0xFFF6F6F3),
+            tint = HazeTint(dockSurface),
+            blurRadius = 24.dp,
+            noiseFactor = 0.03f,
+            fallbackTint = HazeTint(dockSurface.copy(alpha = 0.96f))
+        )
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
     ) {
-        destinations.forEachIndexed { idx, dest ->
-            val selected = idx == selectedIndex
-            NavigationBarItem(
-                selected = selected,
-                onClick = { onSelect(idx) },
-                icon = {
-                    Icon(
-                        imageVector = if (selected) dest.selectedIcon else dest.icon,
-                        contentDescription = dest.label
-                    )
-                },
-                label = {
-                    Text(
-                        text = dest.label,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .shadow(
+                    elevation = if (isDark) 16.dp else 10.dp,
+                    shape = pillShape,
+                    ambientColor = Color.Black.copy(alpha = if (isDark) 0.45f else 0.14f),
+                    spotColor = Color.Black.copy(alpha = if (isDark) 0.45f else 0.14f)
                 )
+                .clip(pillShape)
+                .then(
+                    if (contentHaze != null) {
+                        Modifier.hazeEffect(state = contentHaze, style = dockGlassStyle) {
+                            blurEnabled = true
+                        }
+                    } else {
+                        Modifier.background(dockSurface, pillShape)
+                    }
+                )
+                .border(0.9.dp, outlineVar, pillShape)
+                .padding(5.dp)
+        ) {
+            val count = destinations.size.coerceAtLeast(1)
+            val slotWidth = maxWidth / count
+            val fallbackOffset by animateDpAsState(
+                targetValue = slotWidth * selectedIndex,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                ),
+                label = "glassDockIndicator"
             )
+            val activeOffset = if (selectedProgress != null) {
+                slotWidth * selectedProgress.coerceIn(0f, (count - 1).toFloat())
+            } else {
+                fallbackOffset
+            }
+
+            Box(
+                modifier = Modifier
+                    .offset { IntOffset(activeOffset.roundToPx(), 0) }
+                    .size(width = slotWidth, height = 54.dp)
+                    .clip(indicatorShape)
+                    .background(primary)
+            )
+
+            Row(modifier = Modifier.fillMaxSize()) {
+                destinations.forEachIndexed { idx, dest ->
+                    val selected = idx == selectedIndex
+                    val tintColor by animateColorAsState(
+                        targetValue = if (selected) onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        animationSpec = tween(180),
+                        label = "dockItemTint"
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(indicatorShape)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = { onSelect(idx) }
+                            ),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = dest.icon,
+                            contentDescription = null,
+                            tint = tintColor,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = dest.label,
+                            color = tintColor,
+                            fontSize = 11.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
         }
     }
 }
 
-/**
- * Adaptive Material 3 NavigationRail for medium and expanded window size classes (width >= 600dp).
- */
-@Composable
-fun AdaptiveNavigationRail(
-    destinations: List<GlassNavDestination>,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    NavigationRail(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        contentColor = MaterialTheme.colorScheme.onSurface
-    ) {
-        destinations.forEachIndexed { idx, dest ->
-            val selected = idx == selectedIndex
-            NavigationRailItem(
-                selected = selected,
-                onClick = { onSelect(idx) },
-                icon = {
-                    Icon(
-                        imageVector = if (selected) dest.selectedIcon else dest.icon,
-                        contentDescription = dest.label
-                    )
-                },
-                label = {
-                    Text(
-                        text = dest.label,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                colors = NavigationRailItemDefaults.colors(
-                    selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            )
-        }
-    }
-}
-
-/**
- * Material 3 FloatingActionButton using the prominent primary role for clear hierarchy.
- */
 @Composable
 fun FloatingGlassFab(
     icon: ImageVector,
@@ -519,21 +602,49 @@ fun FloatingGlassFab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    FloatingActionButton(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        containerColor = MaterialTheme.colorScheme.primary,
-        contentColor = MaterialTheme.colorScheme.onPrimary,
-        elevation = FloatingActionButtonDefaults.elevation(
-            defaultElevation = 3.dp,
-            pressedElevation = 6.dp
+    val isDark = LocalIsDarkTheme.current
+    val primary = MaterialTheme.colorScheme.primary
+    val onPrimary = MaterialTheme.colorScheme.onPrimary
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.92f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
         ),
+        label = "fabPressScale"
+    )
+    val shape = RoundedCornerShape(18.dp)
+
+    Box(
         modifier = modifier
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .size(56.dp)
+            .shadow(
+                elevation = if (isDark) 12.dp else 8.dp,
+                shape = shape,
+                ambientColor = Color.Black.copy(alpha = 0.35f),
+                spotColor = Color.Black.copy(alpha = 0.35f)
+            )
+            .clip(shape)
+            .background(primary, shape)
+            .border(0.85.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(bounded = true, color = onPrimary),
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            modifier = Modifier.size(24.dp)
+            tint = onPrimary,
+            modifier = Modifier.size(25.dp)
         )
     }
 }
@@ -541,63 +652,66 @@ fun FloatingGlassFab(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun glassTopAppBarColors(): TopAppBarColors = TopAppBarDefaults.topAppBarColors(
-    containerColor = MaterialTheme.colorScheme.surface,
-    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-    titleContentColor = MaterialTheme.colorScheme.onSurface,
-    actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+    containerColor = Color.Transparent,
+    scrolledContainerColor = Color.Transparent,
+    navigationIconContentColor = MaterialTheme.colorScheme.onBackground,
+    titleContentColor = MaterialTheme.colorScheme.onBackground,
+    actionIconContentColor = MaterialTheme.colorScheme.onBackground
 )
 
 @Composable
-fun glassTextFieldColors(): TextFieldColors = OutlinedTextFieldDefaults.colors(
-    focusedTextColor = MaterialTheme.colorScheme.onSurface,
-    unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
-    disabledTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
-    cursorColor = MaterialTheme.colorScheme.primary,
-    focusedLabelColor = MaterialTheme.colorScheme.primary,
-    unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    focusedLeadingIconColor = MaterialTheme.colorScheme.primary,
-    unfocusedLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    focusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    unfocusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f),
-    focusedBorderColor = MaterialTheme.colorScheme.primary,
-    unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
-)
+fun glassTextFieldColors(): TextFieldColors {
+    val primary = MaterialTheme.colorScheme.primary
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVar = MaterialTheme.colorScheme.onSurfaceVariant
+    val focusedBg = MaterialTheme.colorScheme.surfaceContainerHigh
+    val unfocusedBg = MaterialTheme.colorScheme.surfaceContainerLow
+
+    return OutlinedTextFieldDefaults.colors(
+        focusedTextColor = onSurface,
+        unfocusedTextColor = onSurface,
+        disabledTextColor = onSurface.copy(alpha = 0.45f),
+        cursorColor = primary,
+        focusedLabelColor = primary,
+        unfocusedLabelColor = onSurfaceVar,
+        focusedPlaceholderColor = onSurfaceVar,
+        unfocusedPlaceholderColor = onSurfaceVar,
+        focusedLeadingIconColor = primary,
+        unfocusedLeadingIconColor = onSurfaceVar,
+        focusedTrailingIconColor = onSurfaceVar,
+        unfocusedTrailingIconColor = onSurfaceVar,
+        focusedContainerColor = focusedBg,
+        unfocusedContainerColor = unfocusedBg,
+        disabledContainerColor = unfocusedBg.copy(alpha = 0.5f),
+        focusedBorderColor = primary,
+        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant
+    )
+}
 
 @Composable
 fun glassChipColors(): SelectableChipColors = FilterChipDefaults.filterChipColors(
     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+    selectedContainerColor = MaterialTheme.colorScheme.primary,
     labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    selectedLabelColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
     iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-    selectedLeadingIconColor = MaterialTheme.colorScheme.onSecondaryContainer
+    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
 )
 
-/**
- * Material 3 tonal alert banner.
- */
 @Composable
 fun GlassBanner(
     text: String,
     accent: Color = MaterialTheme.colorScheme.secondary,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    GlassCard(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        color = accent.copy(alpha = if (LocalIsDarkTheme.current) 0.18f else 0.10f),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.30f))
+        shape = RoundedCornerShape(16.dp),
+        accentColor = accent
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = text,
@@ -607,4 +721,3 @@ fun GlassBanner(
         }
     }
 }
-

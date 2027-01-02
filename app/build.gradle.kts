@@ -91,6 +91,8 @@ dependencies {
     implementation("androidx.credentials:credentials:1.5.0")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
 
+    implementation("dev.chrisbanes.haze:haze:1.6.10")
+
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
     implementation("com.google.zxing:core:3.5.3")
     implementation("androidx.camera:camera-camera2:1.4.2")

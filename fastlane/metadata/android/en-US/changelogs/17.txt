@@ -1,5 +1,6 @@
-• Redesigned in official Android Material Design 3 with Android 12+ Dynamic Color and HCT fallback palette
-• Adaptive navigation: native M3 NavigationBar on phones and NavigationRail on tablets/foldables
-• Smooth circular progress rings, rolling odometer counters, and directional slide/fade transitions
-• Full gesture navigation: swipeable tabs, predictive back, left-edge swipe-back, and swipe to Pin/Restore/Trash with Undo
-• UI/UX fixes: tactile ripple feedback, scrollable Quick Setup tracking local backups, centered empty states, and removed Haze blur dependency
+• Unified monochrome Inkday design language (dark obsidian & crisp warm paper light modes)
+• Smooth 60-tick radial Security Health dial, 30-tick 2FA countdown dial, and rolling odometer counters
+• Full gesture navigation: swipeable tab pager synced 1:1 with the dock pill, predictive back, and left-edge swipe-back
+• Swipe vault items right to Pin/Unpin (or Restore in Trash) and left to Trash with Undo
+• Directional slide & fade transitions across screens and Settings sub-pages
+• UI/UX fixes: tactile ripple feedback, scrollable Quick Setup tracking local backups, centered empty states, and Material 3 cleanup

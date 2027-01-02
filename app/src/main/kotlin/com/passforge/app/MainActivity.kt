@@ -22,10 +22,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -34,10 +31,6 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -77,7 +70,6 @@ import com.passforge.app.ui.screens.ItemEditorScreen
 import com.passforge.app.ui.screens.SecurityCenterScreen
 import com.passforge.app.ui.screens.SettingsScreen
 import com.passforge.app.ui.screens.VaultsHomeScreen
-import com.passforge.app.ui.theme.AdaptiveNavigationRail
 import com.passforge.app.ui.theme.FloatingGlassDock
 import com.passforge.app.ui.theme.GlassNavDestination
 import com.passforge.app.ui.theme.LiquidGlassRoot
@@ -243,15 +235,14 @@ class MainActivity : FragmentActivity() {
             PassForgeTheme(
                 themeMode = settings.themeMode,
                 uiStyle = settings.uiStyle,
-                themePalette = settings.themePalette,
-                dynamicColor = settings.dynamicColorEnabled
+                themePalette = settings.themePalette
             ) {
                 val dockDestinations = remember {
                     listOf(
-                        GlassNavDestination("Vaults", Icons.Outlined.Lock, Icons.Filled.Lock),
-                        GlassNavDestination("Security", Icons.Outlined.Shield, Icons.Filled.Shield),
-                        GlassNavDestination("Generate", Icons.Outlined.AutoAwesome, Icons.Filled.AutoAwesome),
-                        GlassNavDestination("Settings", Icons.Outlined.Settings, Icons.Filled.Settings)
+                        GlassNavDestination("Vaults", Icons.Default.Lock),
+                        GlassNavDestination("Security", Icons.Default.Shield),
+                        GlassNavDestination("Generate", Icons.Default.AutoAwesome),
+                        GlassNavDestination("Settings", Icons.Default.Settings)
                     )
                 }
                 val pagerState = rememberPagerState(initialPage = 0, pageCount = { dockDestinations.size })
@@ -322,50 +313,46 @@ class MainActivity : FragmentActivity() {
 
                 val showMainDock = authState is VaultAuthState.Unlocked && route is AppRoute.MainTabs && !hideDockForModal
 
-                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                    val useRail = maxWidth >= 600.dp
-
-                    LiquidGlassRoot(
-                        bottomDockPadding = if (authState is VaultAuthState.Unlocked && route is AppRoute.MainTabs && !useRail) 96.dp else 16.dp,
-                        overlay = {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .navigationBarsPadding()
-                                    .padding(
-                                        bottom = if (showMainDock && !useRail) 88.dp else 16.dp,
-                                        start = 16.dp,
-                                        end = 16.dp
-                                    )
-                            ) {
-                                SnackbarHost(snackbarHostState)
-                            }
-                            AnimatedVisibility(
-                                visible = showMainDock && !useRail,
-                                enter = fadeIn(tween(200)) + slideInVertically(tween(240)) { it },
-                                exit = fadeOut(tween(150)) + slideOutVertically(tween(200)) { it },
-                                modifier = Modifier.align(Alignment.BottomCenter)
-                            ) {
-                                FloatingGlassDock(
-                                    destinations = dockDestinations,
-                                    selectedIndex = currentTab,
-                                    selectedProgress = selectedProgress,
-                                    onSelect = { target ->
-                                        scope.launch { pagerState.animateScrollToPage(target) }
-                                    }
+                LiquidGlassRoot(
+                    bottomDockPadding = if (authState is VaultAuthState.Unlocked && route is AppRoute.MainTabs) 92.dp else 0.dp,
+                    overlay = {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(
+                                    bottom = if (showMainDock) 96.dp else 20.dp,
+                                    start = 16.dp,
+                                    end = 16.dp
                                 )
-                            }
-                            val coverBg = MaterialTheme.colorScheme.background
-                            val coverActive = showPrivacyCover && authState is VaultAuthState.Unlocked
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .drawBehind {
-                                        if (coverActive) drawRect(coverBg)
-                                    }
+                        ) {
+                            SnackbarHost(snackbarHostState)
+                        }
+                        AnimatedVisibility(
+                            visible = showMainDock,
+                            enter = fadeIn(tween(200)) + slideInVertically(tween(240)) { it },
+                            exit = fadeOut(tween(150)) + slideOutVertically(tween(200)) { it },
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                        ) {
+                            FloatingGlassDock(
+                                destinations = dockDestinations,
+                                selectedIndex = currentTab,
+                                selectedProgress = selectedProgress,
+                                onSelect = { target ->
+                                    scope.launch { pagerState.animateScrollToPage(target) }
+                                }
                             )
                         }
-                    ) {
+                        val coverBg = MaterialTheme.colorScheme.background
+                        val coverActive = showPrivacyCover && authState is VaultAuthState.Unlocked
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .drawBehind {
+                                    if (coverActive) drawRect(coverBg)
+                                }
+                        )
+                    }
+                ) {
                     val isUnlocked = authState is VaultAuthState.Unlocked
                     AnimatedContent(
                         targetState = isUnlocked,
@@ -393,23 +380,11 @@ class MainActivity : FragmentActivity() {
                             ) { r ->
                                 when (r) {
                                     AppRoute.MainTabs -> {
-                                        Row(modifier = Modifier.fillMaxSize()) {
-                                            if (showMainDock && useRail) {
-                                                AdaptiveNavigationRail(
-                                                    destinations = dockDestinations,
-                                                    selectedIndex = currentTab,
-                                                    onSelect = { target ->
-                                                        scope.launch { pagerState.animateScrollToPage(target) }
-                                                    }
-                                                )
-                                            }
-                                            HorizontalPager(
-                                                state = pagerState,
-                                                beyondViewportPageCount = 1,
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .fillMaxSize()
-                                            ) { page ->
+                                        HorizontalPager(
+                                            state = pagerState,
+                                            beyondViewportPageCount = 1,
+                                            modifier = Modifier.fillMaxSize()
+                                        ) { page ->
                                             Box(
                                                 modifier = Modifier
                                                     .fillMaxSize()
@@ -579,7 +554,6 @@ class MainActivity : FragmentActivity() {
                                                         initialSection = pendingSettingsSection,
                                                         onInitialSectionConsumed = { pendingSettingsSection = null }
                                                     )
-                                                    }
                                                 }
                                             }
                                         }
@@ -701,7 +675,6 @@ class MainActivity : FragmentActivity() {
                             )
                         }
                     }
-                }
                 }
             }
         }
